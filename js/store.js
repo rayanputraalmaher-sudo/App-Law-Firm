@@ -120,9 +120,14 @@ function ensureUsersAndRoles(data) {
       if (data.rolePermissions[r] && Array.isArray(data.rolePermissions[r].tabs) && !data.rolePermissions[r].tabs.includes('legal_analysis')) {
         data.rolePermissions[r].tabs.push('legal_analysis');
       }
+      if (data.rolePermissions[r] && Array.isArray(data.rolePermissions[r].tabs) && !data.rolePermissions[r].tabs.includes('legal_channel')) {
+        data.rolePermissions[r].tabs.push('legal_channel');
+      }
     });
   }
   if (!Array.isArray(data.legalAnalyses)) data.legalAnalyses = [];
+  if (!Array.isArray(data.customStatutes)) data.customStatutes = [];
+  if (!Array.isArray(data.customJurisprudence)) data.customJurisprudence = [];
   return data;
 }
 

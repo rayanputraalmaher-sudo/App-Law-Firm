@@ -6,6 +6,7 @@ const MODULE_RENDERERS = {
   matters:   renderMatters,
   clients:   renderClients,
   legal_analysis: renderLegalAnalysis,
+  legal_channel:  renderLegalChannel,
   schedule:  renderSchedule,
   time:      renderTime,
   billing:   renderBilling,
@@ -64,6 +65,10 @@ function render() {
   }
   if (typeof lucide !== 'undefined') if (typeof lucide !== "undefined") lucide.createIcons();
   if (currentTab === 'dashboard') initDashboardCharts();
+  if (currentTab === 'legal_channel') {
+    if (typeof lcSubTab !== 'undefined' && lcSubTab === 'pleidoi' && typeof buildPleidoiDraft === 'function') buildPleidoiDraft();
+    if (typeof lcSubTab !== 'undefined' && lcSubTab === 'waris' && typeof calculateWarisKhi === 'function') calculateWarisKhi();
+  }
 }
 
 // --- Interactive Actions & Modals ---
