@@ -104,15 +104,45 @@ function updateNotifUI() {
   });
 }
 
+function playNotifSound() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    [880, 1174.66].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + i * 0.12);
+      gain.gain.setValueAtTime(0.18, now + i * 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.25);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + i * 0.12);
+      osc.stop(now + i * 0.12 + 0.26);
+    });
+  } catch (e) {}
+}
+
 function sendNativeNotification(title, body) {
   if (!isStandbyEnabled() || !('Notification' in window) || Notification.permission !== 'granted') return;
   try {
+    const opts = {
+      body,
+      tag: 'ack-lawfirm-notif',
+      renotify: true,
+      silent: false,
+      vibrate: [250, 120, 250],
+      icon: 'assets/icon-192.png',
+      badge: 'assets/icon-192.png'
+    };
     if (navigator.serviceWorker && navigator.serviceWorker.controller) {
       navigator.serviceWorker.ready.then(reg => {
-        reg.showNotification(title, { body, tag: 'ack-lawfirm-notif', renotify: true });
+        reg.showNotification(title, opts);
       }).catch(() => {});
     } else {
-      new Notification(title, { body, tag: 'ack-lawfirm-notif' });
+      new Notification(title, opts);
     }
   } catch (e) {}
 }
@@ -131,7 +161,7 @@ function pushNotification(title, message, category = 'info', triggerNative = tru
   });
   saveNotifLog(list);
   updateNotifUI();
-  if (triggerNative) sendNativeNotification(title, message);
+  if (triggerNative) { playNotifSound(); sendNativeNotification(title, message); }
 }
 
 function computeDbSignature(d) {
@@ -197,7 +227,7 @@ function openNotificationCenter() {
   const permLabel = perm === 'granted' ? 'Diizinkan' : perm === 'denied' ? 'Diblokir Browser' : perm === 'default' ? 'Belum Diizinkan' : 'Tidak Didukung';
   const permCls = perm === 'granted' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200';
   const active = isStandbyEnabled();
-  openModal('Pusat Notifikasi &amp; Mode Standby', `
+  openModal('Pusat Notifikasi & Mode Standby', `
     <div class="space-y-4">
       <div class="p-3 bg-sky-50/70 border border-sky-200 rounded-lg space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
