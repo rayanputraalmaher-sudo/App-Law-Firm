@@ -450,7 +450,7 @@ function renderLcGenerators() {
         <!-- Kiri: Kategori Praktik & Jenis Dokumen (Tanpa Angka) -->
         <div class="lg:col-span-4 bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
           <h3 class="font-bold text-sm text-navy-900">Kategori Praktik & Jenis Dokumen</h3>
-          <input type="text" value="${esc(lcGenSearch)}" oninput="lcGenSearch=this.value; render();" placeholder="Cari jenis surat/dokumen..." class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-navy-600" />
+          <input type="text" value="${esc(lcGenSearch)}" id="lcGenSearchInput" oninput="lcGenSearch=this.value; updateLcGenListOnly();" placeholder="Cari jenis surat/dokumen..." class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-navy-600" />
           <div class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto py-1">
             <button type="button" onclick="lcSelectedCat='all'; render();" class="px-2 py-1 rounded-md text-[11px] font-semibold border ${lcSelectedCat === 'all' ? 'bg-navy-800 text-white border-navy-800' : 'bg-slate-50 text-slate-600 border-slate-200'}">Semua</button>
             ${PRACTICE_CATEGORIES_137.map(c => `
@@ -459,7 +459,7 @@ function renderLcGenerators() {
               </button>
             `).join('')}
           </div>
-          <div class="divide-y divide-slate-100 max-h-[420px] overflow-y-auto pr-1">
+          <div id="lcGenListContainer" class="divide-y divide-slate-100 max-h-[420px] overflow-y-auto pr-1">
             ${filteredCats.map(c => `
               <div class="py-2 space-y-1">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-navy-700">${esc(c.name)}</div>
@@ -1127,12 +1127,16 @@ function renderLcStatutes() {
         <p class="text-xs text-slate-500">Pencarian cepat pasal KUHPerdata, KUHP Baru (UU 1/2023), KUHAP, KHI, UU PT & Cipta Kerja, UUPA, UU ITE, dan peraturan terkait — lengkap dengan tautan ke JDIH sumber aslinya.</p>
       </div>
       <div class="flex flex-col sm:flex-row gap-3">
-        <input type="text" value="${esc(lcStatuteSearch)}" oninput="lcStatuteSearch=this.value; render();" placeholder="Cari nomor pasal atau kata kunci (mis. Pasal 1365, 492, 176 KHI, wanprestasi)..." class="flex-1 px-3.5 py-2 text-xs border border-slate-300 rounded-lg" />
+        <div class="flex flex-1 gap-2">
+          <input type="text" value="${esc(lcStatuteSearch)}" id="lcStatuteSearchInput" oninput="lcStatuteSearch=this.value;" onkeydown="if(event.key==='Enter'){event.preventDefault(); executeStatuteAiSearch();}" placeholder="Ketik kata kunci (mis. Pasal 1365, PHK, wanprestasi, penipuan)..." class="flex-1 px-3.5 py-2 text-xs border border-slate-300 rounded-lg" />
+          <button type="button" id="lcStatuteSearchBtn" onclick="executeStatuteAiSearch()" class="shrink-0 px-4 py-2 rounded-lg bg-navy-700 hover:bg-navy-800 text-white text-xs font-semibold shadow-sm">Cari AI</button>
+        </div>
         <select onchange="lcStatuteBook=this.value; render();" class="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white">
           ${books.map(b => `<option value="${esc(b)}" ${lcStatuteBook === b ? 'selected' : ''}>${b === 'all' ? 'Semua Kitab / Undang-Undang' : esc(b)}</option>`).join('')}
         </select>
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[520px] overflow-y-auto pr-1">
+      <div id="lcStatuteAiBox">${renderAiCrossSourceResultsHtml(lcStatuteSearch)}</div>
+      <div id="lcStatuteListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[520px] overflow-y-auto pr-1">
         ${filtered.slice(0, 40).map(s => `
           <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5">
             <div class="flex items-center justify-between gap-2">
@@ -1171,12 +1175,16 @@ function renderLcJurisprudence() {
         <p class="text-xs text-slate-500">Referensi kaidah hukum Mahkamah Agung, SEMA, dan Putusan MK beserta tautan langsung ke Direktori Putusan resmi.</p>
       </div>
       <div class="flex flex-col sm:flex-row gap-3">
-        <input type="text" value="${esc(lcJurSearch)}" oninput="lcJurSearch=this.value; render();" placeholder="Cari nomor putusan atau kaidah hukum (mis. gono-gini, wanprestasi, 168/PUU)..." class="flex-1 px-3.5 py-2 text-xs border border-slate-300 rounded-lg" />
+        <div class="flex flex-1 gap-2">
+          <input type="text" value="${esc(lcJurSearch)}" id="lcJurSearchInput" oninput="lcJurSearch=this.value;" onkeydown="if(event.key==='Enter'){event.preventDefault(); executeJurAiSearch();}" placeholder="Ketik kata kunci (mis. gono-gini, wanprestasi, 168/PUU, PHK)..." class="flex-1 px-3.5 py-2 text-xs border border-slate-300 rounded-lg" />
+          <button type="button" id="lcJurSearchBtn" onclick="executeJurAiSearch()" class="shrink-0 px-4 py-2 rounded-lg bg-navy-700 hover:bg-navy-800 text-white text-xs font-semibold shadow-sm">Cari AI</button>
+        </div>
         <select onchange="lcJurArea=this.value; render();" class="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white">
           ${areas.map(a => `<option value="${esc(a)}" ${lcJurArea === a ? 'selected' : ''}>${a === 'all' ? 'Semua Bidang' : esc(a)}</option>`).join('')}
         </select>
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div id="lcJurAiBox">${renderAiCrossSourceResultsHtml(lcJurSearch)}</div>
+      <div id="lcJurListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3">
         ${filtered.map(j => {
           const jUrl = j.no.includes('MK')
             ? 'https://www.mkri.id/index.php?page=web.Putusan&id=1&kat=1&cari=' + encodeURIComponent(j.no)
@@ -1223,4 +1231,111 @@ function printTextArea(elId, title) {
   w.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4;margin:2.2cm;}body{font-family:"Times New Roman",serif;font-size:12pt;line-height:1.55;white-space:pre-wrap;}</style></head><body>${esc(content)}</body></html>`);
   w.document.close(); w.focus();
   setTimeout(() => w.print(), 250);
+}
+
+
+function updateLcGenListOnly() {
+  const box = document.getElementById('lcGenListContainer');
+  if (!box) return;
+  const q = lcGenSearch.trim().toLowerCase();
+  const filteredCats = PRACTICE_CATEGORIES_137
+    .filter(c => lcSelectedCat === 'all' || c.id === lcSelectedCat)
+    .map(c => ({
+      ...c,
+      matched: c.templates.filter(t => !q || t.toLowerCase().includes(q) || c.name.toLowerCase().includes(q))
+    }))
+    .filter(c => c.matched.length > 0);
+  box.innerHTML = filteredCats.map(c => `
+    <div class="py-2 space-y-1">
+      <div class="text-[11px] font-bold uppercase tracking-wider text-navy-700">${esc(c.name)}</div>
+      <div class="space-y-1">
+        ${c.matched.map(tpl => {
+          const active = lcSelectedTemplate.name === tpl && lcSelectedTemplate.cat === c.name;
+          return `
+            <button type="button" onclick="selectLcTemplate('${esc(c.name).replace(/'/g, "\\'")}', '${esc(tpl).replace(/'/g, "\\'")}')" class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition flex items-center justify-between ${active ? 'bg-navy-700 text-white font-semibold' : 'hover:bg-slate-100 text-slate-700'}">
+              <span>${esc(tpl)}</span>
+              <i data-lucide="chevron-right" class="w-3.5 h-3.5 shrink-0 opacity-70"></i>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `).join('');
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+function updateLcStatuteListOnly() {
+  const box = document.getElementById('lcStatuteListContainer');
+  if (!box) return;
+  const all = STATUTE_LIBRARY_1174;
+  const q = lcStatuteSearch.trim().toLowerCase();
+  const filtered = all.filter(s => {
+    const matchBook = lcStatuteBook === 'all' || s.code === lcStatuteBook;
+    const matchQ = !q || s.pasal.toLowerCase().includes(q) || s.title.toLowerCase().includes(q) || s.text.toLowerCase().includes(q) || s.code.toLowerCase().includes(q);
+    return matchBook && matchQ;
+  });
+  box.innerHTML = filtered.slice(0, 40).map(s => `
+    <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="px-2 py-0.5 rounded bg-navy-800 text-white text-[10px] font-bold">${esc(s.code)} • ${esc(s.pasal)}</span>
+        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">${esc(s.updated || 'Aktif')}</span>
+      </div>
+      <div class="font-bold text-xs text-navy-900">${esc(s.title)}</div>
+      <p class="text-xs text-slate-600 leading-relaxed">${esc(s.text)}</p>
+      <div class="flex items-center justify-end gap-3 pt-1">
+        <a href="${esc(getStatuteSourceUrl(s))}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-emerald-700 hover:underline">Baca Sumber Asli (JDIH) ↗</a>
+      </div>
+    </div>
+  `).join('');
+}
+
+function updateLcJurListOnly() {
+  const box = document.getElementById('lcJurListContainer');
+  if (!box) return;
+  const all = SEED_JURISPRUDENCE;
+  const q = lcJurSearch.trim().toLowerCase();
+  const filtered = all.filter(j => {
+    const matchArea = lcJurArea === 'all' || j.area === lcJurArea;
+    const matchQ = !q || j.no.toLowerCase().includes(q) || j.rule.toLowerCase().includes(q) || j.summary.toLowerCase().includes(q) || j.area.toLowerCase().includes(q);
+    return matchArea && matchQ;
+  });
+  box.innerHTML = filtered.map(j => {
+    const jUrl = j.no.includes('MK')
+      ? 'https://www.mkri.id/index.php?page=web.Putusan&id=1&kat=1&cari=' + encodeURIComponent(j.no)
+      : 'https://putusan3.mahkamahagung.go.id/search.html?q=' + encodeURIComponent(j.no);
+    return `
+      <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-bold text-xs text-navy-900">${esc(j.no)}</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">${esc(j.area)}</span>
+        </div>
+        <p class="text-xs font-medium text-slate-800 leading-relaxed">${esc(j.rule)}</p>
+        <p class="text-[11px] text-slate-500">${esc(j.summary)}</p>
+        <div class="text-right">
+          <a href="${esc(jUrl)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-emerald-700 hover:underline">Buka Putusan Asli ↗</a>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function executeStatuteAiSearch() {
+  const inp = document.getElementById('lcStatuteSearchInput');
+  if (inp) lcStatuteSearch = inp.value;
+  const aiBox = document.getElementById('lcStatuteAiBox');
+  if (aiBox && typeof renderAiCrossSourceResultsHtml === 'function') {
+    aiBox.innerHTML = renderAiCrossSourceResultsHtml(lcStatuteSearch);
+  }
+  updateLcStatuteListOnly();
+  showToast('Hasil pencarian AI dari berbagai sumber hukum ditampilkan');
+}
+
+function executeJurAiSearch() {
+  const inp = document.getElementById('lcJurSearchInput');
+  if (inp) lcJurSearch = inp.value;
+  const aiBox = document.getElementById('lcJurAiBox');
+  if (aiBox && typeof renderAiCrossSourceResultsHtml === 'function') {
+    aiBox.innerHTML = renderAiCrossSourceResultsHtml(lcJurSearch);
+  }
+  updateLcJurListOnly();
+  showToast('Hasil pencarian AI dari berbagai sumber hukum ditampilkan');
 }

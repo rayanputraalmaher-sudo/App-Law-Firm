@@ -243,10 +243,14 @@ function buildHubBodyHtml(inModal) {
             </button>
           `).join('')}
         </div>
-        <input id="hubSearchInput" type="text" value="${esc(hubState.search)}" oninput="setHubSearch(this.value, ${inModal ? 'true' : 'false'})" placeholder="Cari aturan, istilah, adegium..." class="px-3 py-1.5 border border-slate-300 rounded-lg sm:w-56" />
+        <div class="flex gap-1.5 sm:w-80">
+          <input id="hubSearchInput" type="text" value="${esc(hubState.search)}" oninput="hubState.search=this.value;" onkeydown="if(event.key==='Enter'){event.preventDefault(); executeHubAiSearch(${inModal ? 'true' : 'false'});}" placeholder="Ketik kata kunci hukum..." class="flex-1 px-3 py-1.5 border border-slate-300 rounded-lg" />
+          <button type="button" onclick="executeHubAiSearch(${inModal ? 'true' : 'false'})" class="shrink-0 px-3 py-1.5 rounded-lg bg-navy-700 hover:bg-navy-800 text-white font-semibold">Cari AI</button>
+        </div>
       </div>
 
-      <div class="space-y-2.5 ${inModal ? 'max-h-[360px] overflow-y-auto pr-1' : ''}">
+      <div id="hubAiCrossBox">${renderAiCrossSourceResultsHtml(hubState.search)}</div>
+      <div id="hubResultsList" class="space-y-2.5 ${inModal ? 'max-h-[360px] overflow-y-auto pr-1' : ''}">
         ${items.length === 0 ? `<div class="p-4 text-center text-slate-500 border border-dashed border-slate-300 rounded-xl">Tidak ada entri untuk bidang <b>${esc(hubState.domain)}</b> dengan kata kunci tersebut.</div>` : ''}
         ${items.map(item => {
           if (hubState.contentType === 'rules') {
@@ -332,13 +336,13 @@ function setHubContentType(type, inModal) {
 
 function setHubSearch(val, inModal) {
   hubState.search = val;
-  if (inModal) {
-    document.getElementById('modalBody').innerHTML = buildHubBodyHtml(true);
-    const inp = document.getElementById('hubSearchInput');
-    if (inp) { inp.focus(); inp.setSelectionRange(val.length, val.length); }
-  } else {
-    render();
-  }
+  const listEl = document.getElementById('hubResultsList');
+  if (!listEl) return;
+  const items = getFilteredHubItems();
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(buildHubBodyHtml(inModal), 'text/html');
+  const freshList = doc.getElementById('hubResultsList');
+  if (freshList) listEl.innerHTML = freshList.innerHTML;
 }
 
 function syncLatestLegalUpdates(inModal) {
@@ -355,4 +359,135 @@ function copyPlainText(txt) {
   }).catch(() => {
     showToast('Teks siap digunakan');
   });
+}
+
+
+// ============================================================================
+// MESIN PENCARIAN AI LINTAS SUMBER HUKUM & ARTIKEL SUMBER ASLI
+// ============================================================================
+function expandLegalKeywordsAI(rawQuery) {
+  const q = String(rawQuery || '').trim().toLowerCase();
+  if (!q) return [];
+  const synonyms = {
+    phk: ['phk', 'pesangon', 'ketenagakerjaan', '168/puu', 'pp 35/2021', 'bipartit', '156'],
+    pesangon: ['pesangon', 'phk', 'upmk', 'uph', '168/puu', '156', 'pp 35'],
+    wanprestasi: ['wanprestasi', '1238', '1243', '1338', '186 k/sip', '415 k/sip', 'somasi', 'kontrak'],
+    pmh: ['pmh', 'melawan hukum', '1365', '3191 k/pdt', 'ganti rugi'],
+    penipuan: ['penipuan', '492', 'kuhp baru', '139 k/pid', 'mens rea', 'pidana'],
+    pidana: ['pidana', 'kuhp', 'kuhap', '183', '191', 'vrijspraak', 'ontslag', 'in dubio'],
+    waris: ['waris', 'khi', '176', '177', '178', '179', '180', 'aul', 'radd', 'sema no. 3 tahun 2018'],
+    cerai: ['cerai', 'gono-gini', 'harta bersama', 'hadhanah', '122 k/ag', '102 k/sip', 'keluarga'],
+    tanah: ['tanah', 'agraria', 'uupa', '19', 'pp 18/2021', 'sertifikat', 'sema no. 4 tahun 2016'],
+    korporasi: ['korporasi', 'pt', 'rups', '97', 'fiduciary', '1934 k/pdt', 'piercing'],
+    ite: ['ite', '27a', '1 tahun 2024', 'pdp', 'data pribadi', 'elektronik'],
+    pajak: ['pajak', 'hpp', '7 tahun 2021', 'keberatan', 'banding'],
+    tun: ['tun', 'ptun', 'ktun', 'aaupb', '53', 'perma no. 6 tahun 2018'],
+    pailit: ['pailit', 'pkpu', '37 tahun 2004', 'automatic stay', 'kreditor']
+  };
+  const tokens = q.split(/\s+/).filter(Boolean);
+  const expanded = new Set([q, ...tokens]);
+  Object.entries(synonyms).forEach(([k, vals]) => {
+    if (q.includes(k) || vals.some(v => q.includes(v))) {
+      expanded.add(k);
+      vals.forEach(v => expanded.add(v));
+    }
+  });
+  return Array.from(expanded);
+}
+
+function renderAiCrossSourceResultsHtml(query) {
+  const q = String(query || '').trim();
+  if (!q) return '';
+  const terms = expandLegalKeywordsAI(q);
+  const matchAny = (txt) => {
+    const low = String(txt || '').toLowerCase();
+    return terms.some(t => low.includes(t));
+  };
+
+  const rules = LATEST_INDONESIAN_RULES.filter(r => matchAny(r.title + ' ' + r.summary + ' ' + r.domain)).slice(0, 4);
+  const statutes = (typeof STATUTE_LIBRARY_1174 !== 'undefined' ? STATUTE_LIBRARY_1174 : []).filter(s => matchAny(s.code + ' ' + s.pasal + ' ' + s.title + ' ' + s.text)).slice(0, 4);
+  const juris = (typeof SEED_JURISPRUDENCE !== 'undefined' ? SEED_JURISPRUDENCE : []).filter(j => matchAny(j.no + ' ' + j.area + ' ' + j.rule + ' ' + j.summary)).slice(0, 4);
+  const glossary = LEGAL_GLOSSARY_TERMS.filter(g => matchAny(g.term + ' ' + g.meaning + ' ' + g.domain)).slice(0, 3);
+  const maxims = LEGAL_ADEGIUM_MAXIMS.filter(m => matchAny(m.maxim + ' ' + m.meaning + ' ' + m.domain)).slice(0, 3);
+
+  const encQ = encodeURIComponent(q);
+  const articleLinks = [
+    { label: 'Cari di JDIH BPK RI ↗', url: `https://peraturan.bpk.go.id/Search?keywords=${encQ}` },
+    { label: 'Cari Putusan MA RI ↗', url: `https://putusan3.mahkamahagung.go.id/search.html?q=${encQ}` },
+    { label: 'Cari Artikel Hukumonline ↗', url: `https://www.hukumonline.com/search/?q=${encQ}` },
+    { label: 'Cari Jurnal / Artikel Ilmiah ↗', url: `https://scholar.google.com/scholar?q=${encodeURIComponent('hukum indonesia ' + q)}` }
+  ];
+
+  return `
+    <div class="p-4 rounded-xl bg-gradient-to-br from-navy-50 via-white to-emerald-50/60 border border-navy-200 space-y-3 text-xs">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-navy-100 pb-2.5">
+        <div>
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-navy-800 text-white text-[10px] font-bold">HASIL PENGOLAHAN AI LINTAS SUMBER</span>
+          <div class="font-bold text-sm text-navy-900 mt-1">Kata Kunci: "${esc(q)}"</div>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          ${articleLinks.map(a => `<a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-50 font-semibold text-[11px]">${esc(a.label)}</a>`).join('')}
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <!-- Regulasi & Pasal Terbaru -->
+        <div class="space-y-2">
+          <div class="font-bold text-navy-900">Regulasi Terbaru & Pasal Terkait</div>
+          ${rules.length === 0 && statutes.length === 0 ? '<div class="text-slate-500">Gunakan tautan JDIH BPK RI / Hukumonline di atas untuk artikel & peraturan spesifik.</div>' : ''}
+          ${rules.map(r => `
+            <div class="p-2.5 rounded-lg bg-white border border-slate-200 space-y-1">
+              <div class="font-semibold text-navy-900">${esc(r.title)}</div>
+              <div class="text-[11px] text-slate-600">${esc(r.summary)}</div>
+              <a href="${esc(r.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="inline-block text-[11px] font-semibold text-emerald-700 hover:underline">Baca Sumber Asli ↗</a>
+            </div>
+          `).join('')}
+          ${statutes.map(s => `
+            <div class="p-2.5 rounded-lg bg-white border border-slate-200 space-y-1">
+              <div class="font-semibold text-navy-900">${esc(s.code)} — ${esc(s.pasal)}: ${esc(s.title)}</div>
+              <div class="text-[11px] text-slate-600">${esc(s.text)}</div>
+              <a href="${esc(typeof getStatuteSourceUrl === 'function' ? getStatuteSourceUrl(s) : 'https://peraturan.bpk.go.id')}" target="_blank" rel="noopener noreferrer" class="inline-block text-[11px] font-semibold text-emerald-700 hover:underline">Buka JDIH ↗</a>
+            </div>
+          `).join('')}
+        </div>
+
+        <!-- Yurisprudensi, Istilah & Adegium -->
+        <div class="space-y-2">
+          <div class="font-bold text-navy-900">Yurisprudensi, Istilah & Adegium Terkait</div>
+          ${juris.map(j => `
+            <div class="p-2.5 rounded-lg bg-white border border-slate-200 space-y-1">
+              <div class="font-semibold text-navy-900">${esc(j.no)} <span class="text-[10px] text-amber-700">(${esc(j.area)})</span></div>
+              <div class="text-[11px] text-slate-700">${esc(j.rule)}</div>
+              <a href="https://putusan3.mahkamahagung.go.id/search.html?q=${encodeURIComponent(j.no)}" target="_blank" rel="noopener noreferrer" class="inline-block text-[11px] font-semibold text-emerald-700 hover:underline">Buka Putusan Asli ↗</a>
+            </div>
+          `).join('')}
+          ${glossary.map(g => `
+            <div class="p-2.5 rounded-lg bg-white border border-slate-200">
+              <span class="font-semibold text-sky-900">${esc(g.term)}:</span> <span class="text-[11px] text-slate-600">${esc(g.meaning)}</span>
+            </div>
+          `).join('')}
+          ${maxims.map(m => `
+            <div class="p-2.5 rounded-lg bg-white border border-slate-200">
+              <span class="font-semibold italic text-purple-900">${esc(m.maxim)}:</span> <span class="text-[11px] text-slate-600">${esc(m.meaning)}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function executeHubAiSearch(inModal) {
+  const inp = document.getElementById('hubSearchInput');
+  if (inp) hubState.search = inp.value;
+  const aiBox = document.getElementById('hubAiCrossBox');
+  if (aiBox) aiBox.innerHTML = renderAiCrossSourceResultsHtml(hubState.search);
+  const listEl = document.getElementById('hubResultsList');
+  if (listEl) {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(buildHubBodyHtml(inModal), 'text/html');
+    const freshList = doc.getElementById('hubResultsList');
+    if (freshList) listEl.innerHTML = freshList.innerHTML;
+  }
+  showToast('Pencarian AI lintas sumber hukum selesai');
 }
