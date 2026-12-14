@@ -284,6 +284,7 @@ function renderLegalChannel() {
             { id: 'generators', label: 'Riset AI & Generator Surat', icon: 'sparkles' },
             { id: 'pleidoi', label: 'Pleidoi Advanced', icon: 'shield-alert' },
             { id: 'waris', label: 'Kalkulator Waris KHI', icon: 'calculator' },
+            { id: 'severance', label: 'Kalkulator Pesangon & PHK', icon: 'briefcase' },
             { id: 'statutes', label: 'Perpustakaan Pasal', icon: 'book-open' },
             { id: 'jurisprudence', label: 'Perpustakaan Yurisprudensi', icon: 'landmark' },
             { id: 'update_hub', label: 'Aturan Update, Istilah & Adegium', icon: 'scale' }
@@ -300,6 +301,7 @@ function renderLegalChannel() {
         ${lcSubTab === 'generators' ? renderLcGenerators() : ''}
         ${lcSubTab === 'pleidoi' ? renderLcPleidoi() : ''}
         ${lcSubTab === 'waris' ? renderLcWarisKhi() : ''}
+        ${lcSubTab === 'severance' ? renderLcSeverance() : ''}
         ${lcSubTab === 'statutes' ? renderLcStatutes() : ''}
         ${lcSubTab === 'jurisprudence' ? renderLcJurisprudence() : ''}
         ${lcSubTab === 'update_hub' ? `<div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">${buildHubBodyHtml(false)}</div>` : ''}
