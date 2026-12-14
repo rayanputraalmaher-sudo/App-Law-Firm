@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ACK Law Firm | ACK &amp; Partners — Portal Klien</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <script>window.OneSignalDeferred = window.OneSignalDeferred || [];</script>
+    <script src="assets/tailwind-config.js"></script>
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+  <!-- Client Login Overlay -->
+  <div id="clientLoginOverlay" class="fixed inset-0 z-50 bg-navy-900 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+      <div class="bg-navy-800 px-6 py-5 text-white flex items-center gap-3.5 border-b border-white/10">
+        <img src="assets/logo.png" alt="ACK Law Firm Logo" class="w-12 h-12 rounded-full object-cover bg-white shadow shrink-0" />
+        <div>
+          <h1 class="font-bold text-base leading-tight">ACK Law Firm | ACK &amp; Partners</h1>
+          <p class="text-[11px] text-slate-300">Portal Klien · Solusi Hukum Anda (Profesional | Amanah | Berintegritas)</p>
+        </div>
+      </div>
+      <form id="clientLoginForm" class="p-6 space-y-4">
+        <div>
+          <label for="clientEmail" class="block text-xs font-semibold text-slate-700 mb-1.5">Email Klien Terdaftar</label>
+          <div class="relative">
+            <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="clientEmail" type="email" required placeholder="legal@nusantaraenergi.co.id" class="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-navy-600" />
+          </div>
+        </div>
+        <div>
+          <label for="clientPass" class="block text-xs font-semibold text-slate-700 mb-1.5">Kata Sandi</label>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="clientPass" type="password" required placeholder="Masukkan kata sandi" class="w-full pl-9 pr-10 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-navy-600" />
+            <button id="toggleClientEyeBtn" type="button" aria-label="Tampilkan kata sandi" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-navy-700">
+              <i id="clientEyeIcon" data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span id="standbyDot" class="w-2 h-2 rounded-full bg-slate-300 shrink-0"></span>
+              <span class="text-xs font-semibold text-slate-700">Mode Standby &amp; Notifikasi</span>
+            </div>
+            <p id="standbyStatusText" class="text-[11px] text-slate-500 mt-0.5 leading-tight">Nonaktif — Aktifkan agar tetap standby &amp; terima notifikasi</p>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0" aria-label="Aktifkan Mode Standby dan Notifikasi">
+            <input id="standbyToggle" type="checkbox" class="sr-only peer" />
+            <div class="w-11 h-6 bg-slate-300 rounded-full peer peer-focus:ring-2 peer-focus:ring-navy-600 peer-checked:bg-emerald-600 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border after:border-slate-300 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5 peer-checked:after:border-white"></div>
+          </label>
+        </div>
+        <div id="clientLoginErr" class="hidden text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
+        <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-600 space-y-2">
+          <div class="font-semibold text-slate-700">Akun Demo Klien (Pass: <b>klien2026</b>):</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+            <button type="button" onclick="fillClientDemo('legal@nusantaraenergi.co.id')" class="px-2 py-1.5 rounded bg-navy-100 hover:bg-navy-700 hover:text-white text-navy-800 font-medium transition text-[11px] truncate">PT Nusantara Energi</button>
+            <button type="button" onclick="fillClientDemo('compliance@fintechkarya.id')" class="px-2 py-1.5 rounded bg-sky-50 hover:bg-sky-700 hover:text-white text-sky-800 font-medium transition text-[11px] truncate">PT Fintech Karya</button>
+            <button type="button" onclick="fillClientDemo('corpsec@grahaproperti.co.id')" class="px-2 py-1.5 rounded bg-emerald-50 hover:bg-emerald-700 hover:text-white text-emerald-800 font-medium transition text-[11px] truncate">PT Graha Properti</button>
+          </div>
+        </div>
+        <button type="submit" class="w-full py-2.5 bg-navy-700 hover:bg-navy-800 text-white font-semibold text-sm rounded-lg transition shadow-sm flex items-center justify-center gap-2">
+          <i data-lucide="log-in" class="w-4 h-4"></i> Masuk ke Portal Klien
+        </button>
+        <div class="pt-2 border-t border-slate-100 text-center">
+          <a href="./index.html" class="inline-flex items-center gap-1.5 text-xs font-semibold text-navy-700 hover:text-navy-900 hover:underline">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Tim Advokat? Masuk ke Sistem Firma
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main Portal Shell -->
+  <div class="min-h-screen flex flex-col">
+    <header class="bg-navy-900 text-white px-4 sm:px-6 py-3.5 sticky top-0 z-30 shadow">
+      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <img src="assets/logo.png" alt="ACK Law Firm Logo" class="w-10 h-10 rounded-full object-cover bg-white shadow-sm shrink-0" />
+          <div>
+            <div class="font-bold text-sm leading-tight">Portal Klien — ACK Law Firm | ACK &amp; Partners</div>
+            <div id="headerClientName" class="text-xs text-slate-300">PT Nusantara Energi Mandiri Tbk</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="desktopNotifBtn" type="button" onclick="openNotificationCenter()" class="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition" title="Pusat Notifikasi &amp; Mode Standby">
+            <i data-lucide="bell" class="w-3.5 h-3.5"></i>
+            <span id="standbyHeaderPill" class="hidden sm:inline text-[11px] font-semibold text-slate-300">Standby Off</span>
+            <span class="notif-badge hidden min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+          </button>
+          <button id="clientLogoutBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-rose-500/30 text-white text-xs font-medium transition">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Keluar
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <div class="bg-white border-b border-slate-200">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 flex items-center gap-1 overflow-x-auto" id="portalTabs"></div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 space-y-6" id="portalContent"></main>
+  </div>
+
+  <!-- Reusable Modal -->
+  <div id="modalOverlay" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl max-w-xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 id="modalTitle" class="font-bold text-base text-navy-900">Modal</h3>
+        <button id="closeModalBtn" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modalBody" class="p-5 overflow-y-auto space-y-4 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2 max-w-sm"></div>
+
+    <!-- Modul Portal Klien -->
+  <script src="js/portal/portal-store.js"></script>
+  <script src="js/portal/portal-notifications.js"></script>
+  <script src="js/portal/portal-views.js"></script>
+  <script src="js/portal/portal-app.js"></script>
+</body>
+</html>
