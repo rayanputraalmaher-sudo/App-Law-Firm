@@ -115,7 +115,14 @@ function ensureUsersAndRoles(data) {
   }
   if (!data.rolePermissions || typeof data.rolePermissions !== 'object') {
     data.rolePermissions = JSON.parse(JSON.stringify(DEFAULT_ROLE_PERMISSIONS));
+  } else {
+    ['managing_partner', 'admin', 'partner', 'senior_associate', 'associate'].forEach(r => {
+      if (data.rolePermissions[r] && Array.isArray(data.rolePermissions[r].tabs) && !data.rolePermissions[r].tabs.includes('legal_analysis')) {
+        data.rolePermissions[r].tabs.push('legal_analysis');
+      }
+    });
   }
+  if (!Array.isArray(data.legalAnalyses)) data.legalAnalyses = [];
   return data;
 }
 
