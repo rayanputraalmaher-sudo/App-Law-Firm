@@ -1,1 +1,6 @@
-
+body { font-family: 'Inter', system-ui, sans-serif; }
+.tab-active { background-color: rgba(255, 255, 255, 0.14); color: #ffffff; border-left: 3px solid #C59B27; }
+.tab-idle { color: #CBD5E1; border-left: 3px solid transparent; }
+.tab-idle:hover { background-color: rgba(255, 255, 255, 0.07); color: #ffffff; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 3px; }
