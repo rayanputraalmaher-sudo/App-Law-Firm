@@ -221,23 +221,45 @@ const SEED_JURISPRUDENCE = [
   { id: 'jur-12', no: 'Putusan MA No. 139 K/Pid/2011', year: 2011, area: 'Pidana', rule: 'Sengketa yang murni berasal dari hubungan keperdataan (kontrak/wanprestasi) tanpa adanya tipu muslihat sejak awal tidak dapat dipaksakan menjadi tindak pidana penipuan.', summary: 'Penerapan asas ultimum remedium dan pembedaan tegas antara wanprestasi dengan penipuan.' }
 ];
 
-let lcSubTab = 'generators'; // generators | pleidoi | waris | statutes | jurisprudence
+
+function getStatuteSourceUrl(s) {
+  const c = (s.code || '').toLowerCase();
+  if (c.includes('kuhp baru')) return 'https://peraturan.bpk.go.id/Details/234935/uu-no-1-tahun-2023';
+  if (c.includes('kuhap')) return 'https://peraturan.bpk.go.id/Details/47041/uu-no-8-tahun-1981';
+  if (c.includes('kuhper')) return 'https://peraturan.bpk.go.id/Search?keywords=KUHPerdata+' + encodeURIComponent(s.pasal || '');
+  if (c.includes('khi')) return 'https://peraturan.bpk.go.id/Search?keywords=Kompilasi+Hukum+Islam+' + encodeURIComponent(s.pasal || '');
+  if (c.includes('uu pt')) return 'https://peraturan.bpk.go.id/Details/39965/uu-no-40-tahun-2007';
+  if (c.includes('ketenagakerjaan')) return 'https://www.mkri.id/index.php?page=web.Putusan&id=1&kat=1&cari=168%2FPUU-XXI%2F2023';
+  if (c.includes('ite')) return 'https://peraturan.bpk.go.id/Details/274494/uu-no-1-tahun-2024';
+  if (c.includes('uupa')) return 'https://peraturan.bpk.go.id/Details/51310/uu-no-5-tahun-1960';
+  if (c.includes('kepailitan')) return 'https://peraturan.bpk.go.id/Details/40784/uu-no-37-tahun-2004';
+  if (c.includes('ptun')) return 'https://peraturan.bpk.go.id/Details/47429/uu-no-5-tahun-1986';
+  return 'https://peraturan.bpk.go.id/Search?keywords=' + encodeURIComponent((s.code || '') + ' ' + (s.pasal || ''));
+}
+
+let lcSubTab = 'generators'; // generators | pleidoi | waris | statutes | jurisprudence | update_hub
 let lcSelectedCat = 'all';
 let lcGenSearch = '';
 let lcSelectedTemplate = { cat: 'Perdata', name: 'Gugatan Wanprestasi' };
+let lcCaseState = {
+  clientId: '',
+  clientCustom: '',
+  opposingParty: 'PT Mitra Lawan Sejahtera',
+  opposingAddress: 'Jakarta',
+  chronology: ''
+};
 let lcStatuteSearch = '';
 let lcStatuteBook = 'all';
 let lcJurSearch = '';
 let lcJurArea = 'all';
 
 function renderLegalChannel() {
-  const totalTemplates = PRACTICE_CATEGORIES_137.reduce((s, c) => s + c.templates.length, 0);
-  const totalStatutes = STATUTE_LIBRARY_1174.length + (db.customStatutes ? db.customStatutes.length : 0);
-  const totalJuris = SEED_JURISPRUDENCE.length + (db.customJurisprudence ? db.customJurisprudence.length : 0);
-
+  if (!lcCaseState.clientId && db.clients.length > 0) {
+    lcCaseState.clientId = String(db.clients[0].id);
+  }
   return `
     <div class="space-y-5">
-      <!-- Header Banner Elegan -->
+      <!-- Header Banner Elegan Tanpa Angka -->
       <div class="bg-gradient-to-r from-navy-900 via-navy-800 to-slate-900 rounded-2xl p-5 sm:p-6 text-white shadow-md">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
@@ -246,25 +268,25 @@ function renderLegalChannel() {
             </div>
             <h2 class="text-lg sm:text-xl font-bold tracking-tight">Kanal Hukum & Pusat Riset Advokat</h2>
             <p class="text-xs sm:text-sm text-slate-300 mt-1">
-              ${totalTemplates} Generator Dokumen (${PRACTICE_CATEGORIES_137.length} Kategori Praktik) • Pleidoi Advanced • Kalkulator Waris KHI • ${totalStatutes.toLocaleString('id-ID')} Entri Pasal • ${totalJuris} Yurisprudensi
+              Analisis Kasus Berbasis AI • Generator Surat Profesional • Pleidoi Advanced • Kalkulator Waris KHI • Perpustakaan Pasal & Yurisprudensi
             </p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="openUpdateLegalHubModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-navy-950 text-xs font-bold shadow-sm transition">
-              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Cek & Tambah Update Hukum
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Pusat Pembaruan Hukum
             </button>
           </div>
         </div>
 
-        <!-- Sub-Navigation Tabs -->
+        <!-- Sub-Navigation Tabs Tanpa Angka -->
         <div class="flex flex-wrap gap-2 mt-5 pt-4 border-t border-white/10">
           ${[
-            { id: 'generators', label: `${totalTemplates} Generator Dokumen`, icon: 'files' },
+            { id: 'generators', label: 'Riset AI & Generator Surat', icon: 'sparkles' },
             { id: 'pleidoi', label: 'Pleidoi Advanced', icon: 'shield-alert' },
             { id: 'waris', label: 'Kalkulator Waris KHI', icon: 'calculator' },
-            { id: 'statutes', label: `Perpustakaan Pasal (${totalStatutes.toLocaleString('id-ID')})`, icon: 'book-open' },
-            { id: 'jurisprudence', label: `Perpustakaan Yurisprudensi (${totalJuris})`, icon: 'landmark' },
-            { id: 'update_hub', label: 'Aturan Update, Istilah & Adegium', icon: 'sparkles' }
+            { id: 'statutes', label: 'Perpustakaan Pasal', icon: 'book-open' },
+            { id: 'jurisprudence', label: 'Perpustakaan Yurisprudensi', icon: 'landmark' },
+            { id: 'update_hub', label: 'Aturan Update, Istilah & Adegium', icon: 'scale' }
           ].map(t => `
             <button type="button" onclick="switchLcTab('${t.id}')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition ${lcSubTab === t.id ? 'bg-white text-navy-900 shadow-sm' : 'bg-white/10 text-slate-200 hover:bg-white/20'}">
               <i data-lucide="${t.icon}" class="w-3.5 h-3.5"></i> ${t.label}
@@ -292,7 +314,74 @@ function switchLcTab(tab) {
 }
 
 // ============================================================================
-// 1. 137 GENERATOR DOKUMEN & 15 KATEGORI PRAKTIK
+// AI CASE ENGINE: DETEKSI MULTI-ISU, EKSTRAKSI FAKTA & REKOMENDASI OTOMATIS
+// ============================================================================
+function analyzeCaseWithAI(chronology, selectedCatName) {
+  const text = (String(chronology || '') + ' ' + String(selectedCatName || '')).toLowerCase();
+
+  const domainRules = [
+    { key: 'Pidana', kws: ['pidana', 'penipuan', 'penggelapan', 'polisi', 'penyidik', 'tersangka', 'terdakwa', 'pleidoi', 'praperadilan', 'penahanan', 'kuhp', 'kuhap', 'pencemaran'] },
+    { key: 'PHI & Ketenagakerjaan', kws: ['phk', 'karyawan', 'pekerja', 'pesangon', 'pkwt', 'pkwtt', 'upah', 'phi', 'disnaker', 'bipartit', 'tripartit', 'ketenagakerjaan'] },
+    { key: 'Korporasi & Bisnis', kws: ['saham', 'rups', 'direksi', 'komisaris', 'akuisisi', 'cspa', 'ldd', 'korporat', 'perseroan', 'dividen'] },
+    { key: 'Agraria & Properti', kws: ['tanah', 'sertifikat', 'shm', 'hgb', 'bpn', 'properti', 'konstruksi', 'proyek', 'sewa', 'lahan', 'bangunan', 'agraria'] },
+    { key: 'Hukum Keluarga & Waris', kws: ['cerai', 'talak', 'waris', 'ahli waris', 'gono-gini', 'harta bersama', 'hadhanah', 'anak', 'nikah', 'khi', 'keluarga'] },
+    { key: 'Pajak & TUN', kws: ['pajak', 'djp', 'sphp', 'keberatan pajak', 'ktun', 'ptun', 'pejabat tun', 'tata usaha'] },
+    { key: 'HKI & Siber', kws: ['merek', 'hak cipta', 'paten', 'hki', 'djki', 'ite', 'elektronik', 'data pribadi', 'siber', 'plagiat'] },
+    { key: 'Kepailitan & Arbitrase', kws: ['pailit', 'pkpu', 'bani', 'arbitrase', 'kreditor', 'debitor', 'utang jatuh tempo'] },
+    { key: 'Perdata', kws: ['wanprestasi', 'pmh', 'melawan hukum', 'gugatan', 'somasi', 'kontrak', 'perjanjian', 'hutang', 'piutang', 'tagihan', 'invoice', 'ganti rugi', 'perdata'] }
+  ];
+
+  const matchedDomains = [];
+  domainRules.forEach(r => {
+    let score = 0;
+    r.kws.forEach(k => { if (text.includes(k)) score++; });
+    if (score > 0) matchedDomains.push({ key: r.key, score });
+  });
+  matchedDomains.sort((a, b) => b.score - a.score);
+  const primaryDomain = matchedDomains.length > 0 ? matchedDomains[0].key : 'Perdata';
+  const activeDomainKeys = matchedDomains.length > 0 ? matchedDomains.slice(0, 2).map(d => d.key) : ['Perdata'];
+
+  // Ekstraksi Nominal & Tanggal dari Kronologi
+  const amounts = (chronology || '').match(/Rp\s?[0-9.,]+(?:\s?(?:juta|miliar|milyar|ribu))?/gi) || [];
+  const dates = (chronology || '').match(/\d{1,2}\s+(?:Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember)\s+\d{4}|\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4}/gi) || [];
+
+  const matchDomain = (d) => activeDomainKeys.some(k => (d || '').toLowerCase().includes(k.split(' ')[0].toLowerCase()));
+
+  const relatedRules = (typeof LATEST_INDONESIAN_RULES !== 'undefined' ? LATEST_INDONESIAN_RULES : [])
+    .filter(r => matchDomain(r.domain))
+    .slice(0, 4);
+
+  const relatedStatutes = CORE_STATUTES
+    .filter(s => matchDomain(s.code) || (primaryDomain === 'Perdata' && s.code.includes('KUHPer')))
+    .slice(0, 4);
+
+  const relatedJuris = SEED_JURISPRUDENCE
+    .filter(j => matchDomain(j.area))
+    .slice(0, 3);
+
+  const relatedTerms = (typeof LEGAL_GLOSSARY_TERMS !== 'undefined' ? LEGAL_GLOSSARY_TERMS : [])
+    .filter(g => matchDomain(g.domain))
+    .slice(0, 3);
+
+  const relatedMaxims = (typeof LEGAL_ADEGIUM_MAXIMS !== 'undefined' ? LEGAL_ADEGIUM_MAXIMS : [])
+    .filter(m => matchDomain(m.domain) || m.domain === 'Semua')
+    .slice(0, 3);
+
+  return {
+    primaryDomain,
+    activeDomainKeys,
+    amounts,
+    dates,
+    relatedRules,
+    relatedStatutes,
+    relatedJuris,
+    relatedTerms,
+    relatedMaxims
+  };
+}
+
+// ============================================================================
+// 1. RISET AI & GENERATOR DOKUMEN PROFESIONAL (TANPA ANGKA)
 // ============================================================================
 function renderLcGenerators() {
   const q = lcGenSearch.trim().toLowerCase();
@@ -304,78 +393,191 @@ function renderLcGenerators() {
     }))
     .filter(c => c.matched.length > 0);
 
+  const clientObj = db.clients.find(c => String(c.id) === String(lcCaseState.clientId)) || { name: lcCaseState.clientCustom || '[Nama Klien]', city: 'Jakarta' };
+  const clientName = lcCaseState.clientId === 'custom' ? (lcCaseState.clientCustom.trim() || '[Nama Klien]') : clientObj.name;
+  const ai = analyzeCaseWithAI(lcCaseState.chronology, lcSelectedTemplate.cat + ' ' + lcSelectedTemplate.name);
+
   return `
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-      <!-- Kiri: 15 Kategori & Daftar 137 Generator -->
-      <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 class="font-bold text-sm text-navy-900">15 Kategori Praktik & 137 Generator</h3>
-          <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-navy-50 text-navy-700">137 Template</span>
+    <div class="space-y-5">
+      <!-- PANEL INPUT KASUS LENGKAP & PENCARIAN AI -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <h3 class="font-bold text-base text-navy-900 flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4 text-amber-600"></i> Tuangkan Kasus Lengkap untuk Riset AI & Penyusunan Surat
+            </h3>
+            <p class="text-xs text-slate-500">Isi klien, pihak lawan, dan uraian kasus selengkap mungkin. Sistem otomatis mencari regulasi terbaru, yurisprudensi, istilah, adegium, serta menyusun surat profesional.</p>
+          </div>
+          <button type="button" onclick="refreshAiCaseAndDocument()" class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-navy-700 hover:bg-navy-800 text-white text-xs font-semibold shadow-sm">
+            <i data-lucide="cpu" class="w-3.5 h-3.5"></i> Analisis AI & Susun Surat
+          </button>
         </div>
-        <input type="text" value="${esc(lcGenSearch)}" oninput="lcGenSearch=this.value; render();" placeholder="Cari nama draf (mis. PKPU, CSPA, Somasi, Cerai)..." class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-navy-600" />
-        <div class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto py-1">
-          <button type="button" onclick="lcSelectedCat='all'; render();" class="px-2 py-1 rounded-md text-[11px] font-semibold border ${lcSelectedCat === 'all' ? 'bg-navy-800 text-white border-navy-800' : 'bg-slate-50 text-slate-600 border-slate-200'}">Semua (15)</button>
-          ${PRACTICE_CATEGORIES_137.map(c => `
-            <button type="button" onclick="lcSelectedCat='${c.id}'; render();" class="px-2 py-1 rounded-md text-[11px] font-medium border ${lcSelectedCat === c.id ? 'bg-navy-800 text-white border-navy-800' : 'bg-white text-slate-700 border-slate-200 hover:border-navy-400'}">
-              ${esc(c.name)} (${c.templates.length})
-            </button>
-          `).join('')}
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Klien / Pihak Diwakili</label>
+            <select id="lcGenClient" onchange="lcCaseState.clientId=this.value; refreshAiCaseAndDocument();" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
+              ${db.clients.map(c => `<option value="${c.id}" ${String(lcCaseState.clientId) === String(c.id) ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
+              <option value="custom" ${lcCaseState.clientId === 'custom' ? 'selected' : ''}>+ Ketik Nama Klien Lain</option>
+            </select>
+            <input id="lcGenClientCustom" type="text" value="${esc(lcCaseState.clientCustom)}" oninput="lcCaseState.clientCustom=this.value; refreshAiCaseAndDocument();" placeholder="Ketik nama klien..." class="mt-2 w-full px-3 py-1.5 border border-slate-300 rounded-lg ${lcCaseState.clientId === 'custom' ? '' : 'hidden'}" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Pihak Lawan / Termohon / Tergugat</label>
+            <input id="lcGenOpposing" type="text" value="${esc(lcCaseState.opposingParty)}" oninput="lcCaseState.opposingParty=this.value; refreshAiCaseAndDocument();" placeholder="Nama Pihak Lawan..." class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Alamat / Kota Pihak Lawan</label>
+            <input id="lcGenOppAddr" type="text" value="${esc(lcCaseState.opposingAddress)}" oninput="lcCaseState.opposingAddress=this.value; refreshAiCaseAndDocument();" placeholder="Mis. Jakarta Selatan" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+          </div>
         </div>
-        <div class="divide-y divide-slate-100 max-h-[430px] overflow-y-auto pr-1">
-          ${filteredCats.map(c => `
-            <div class="py-2.5 space-y-1.5">
-              <div class="text-[11px] font-bold uppercase tracking-wider text-navy-700">${esc(c.name)}</div>
-              <div class="space-y-1">
-                ${c.matched.map(tpl => {
-                  const active = lcSelectedTemplate.name === tpl && lcSelectedTemplate.cat === c.name;
-                  return `
-                    <button type="button" onclick="selectLcTemplate('${esc(c.name).replace(/'/g, "\\'")}', '${esc(tpl).replace(/'/g, "\\'")}')" class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition flex items-center justify-between ${active ? 'bg-navy-700 text-white font-semibold' : 'hover:bg-slate-100 text-slate-700'}">
-                      <span>${esc(tpl)}</span>
-                      <i data-lucide="chevron-right" class="w-3.5 h-3.5 shrink-0 opacity-70"></i>
-                    </button>
-                  `;
-                }).join('')}
-              </div>
-            </div>
-          `).join('')}
+
+        <div class="text-xs">
+          <label class="block font-semibold text-slate-700 mb-1">Uraian Kasus & Kronologi Lengkap (Tanggal, Peristiwa, Nilai Kerugian, Bukti, Tuntutan)</label>
+          <textarea id="lcCaseChronology" rows="4" oninput="lcCaseState.chronology=this.value; updateAiResultsLive();" placeholder="Tuangkan kronologi kasus selengkap mungkin di sini... Contoh: Pada tanggal 10 Agustus 2026, PT Nusantara Energi Mandiri Tbk dan PT Batu Bara Prima menandatangani perjanjian pasokan senilai Rp 18.500.000.000, namun hingga jatuh tempo tidak dipenuhi..." class="w-full p-3 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-600">${esc(lcCaseState.chronology)}</textarea>
+        </div>
+
+        <!-- HASIL PENCARIAN AI OTOMATIS (KLIK KE SUMBER ASLI) -->
+        <div id="lcAiInsightsBox" class="grid grid-cols-1 lg:grid-cols-3 gap-3 pt-1">
+          ${renderAiInsightsColumns(ai)}
         </div>
       </div>
 
-      <!-- Kanan: Form & Editor Draf Siap Unduh -->
-      <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
-          <div>
-            <span class="text-[11px] font-bold uppercase text-emerald-700">${esc(lcSelectedTemplate.cat)}</span>
-            <h3 class="font-bold text-base text-navy-900">${esc(lcSelectedTemplate.name)}</h3>
+      <!-- PANEL GENERATOR SURAT PROFESIONAL -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Kiri: Kategori Praktik & Jenis Dokumen (Tanpa Angka) -->
+        <div class="lg:col-span-4 bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <h3 class="font-bold text-sm text-navy-900">Kategori Praktik & Jenis Dokumen</h3>
+          <input type="text" value="${esc(lcGenSearch)}" oninput="lcGenSearch=this.value; render();" placeholder="Cari jenis surat/dokumen..." class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-navy-600" />
+          <div class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto py-1">
+            <button type="button" onclick="lcSelectedCat='all'; render();" class="px-2 py-1 rounded-md text-[11px] font-semibold border ${lcSelectedCat === 'all' ? 'bg-navy-800 text-white border-navy-800' : 'bg-slate-50 text-slate-600 border-slate-200'}">Semua</button>
+            ${PRACTICE_CATEGORIES_137.map(c => `
+              <button type="button" onclick="lcSelectedCat='${c.id}'; render();" class="px-2 py-1 rounded-md text-[11px] font-medium border ${lcSelectedCat === c.id ? 'bg-navy-800 text-white border-navy-800' : 'bg-white text-slate-700 border-slate-200 hover:border-navy-400'}">
+                ${esc(c.name)}
+              </button>
+            `).join('')}
           </div>
-          <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="generateLcDocDraft()" class="px-3 py-1.5 rounded-lg bg-navy-700 hover:bg-navy-800 text-white text-xs font-semibold">Susun Draf</button>
-            <button type="button" onclick="downloadTextAsWord('lcDocEditor', 'Draf_${esc(lcSelectedTemplate.name).replace(/[^a-zA-Z0-9]/g, '_')}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Unduh Word (.doc)</button>
-            <button type="button" onclick="printTextArea('lcDocEditor', '${esc(lcSelectedTemplate.name)}')" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-medium text-slate-700">Cetak / PDF</button>
+          <div class="divide-y divide-slate-100 max-h-[420px] overflow-y-auto pr-1">
+            ${filteredCats.map(c => `
+              <div class="py-2 space-y-1">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-navy-700">${esc(c.name)}</div>
+                <div class="space-y-1">
+                  ${c.matched.map(tpl => {
+                    const active = lcSelectedTemplate.name === tpl && lcSelectedTemplate.cat === c.name;
+                    return `
+                      <button type="button" onclick="selectLcTemplate('${esc(c.name).replace(/'/g, "\'")}', '${esc(tpl).replace(/'/g, "\'")}')" class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition flex items-center justify-between ${active ? 'bg-navy-700 text-white font-semibold' : 'hover:bg-slate-100 text-slate-700'}">
+                        <span>${esc(tpl)}</span>
+                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 shrink-0 opacity-70"></i>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `).join('')}
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-          <div>
-            <label class="block font-medium text-slate-600 mb-1">Klien / Pihak Pertama</label>
-            <select id="lcGenClient" onchange="generateLcDocDraft()" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white">
-              ${db.clients.map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('')}
-            </select>
+        <!-- Kanan: Editor Surat Profesional -->
+        <div class="lg:col-span-8 bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <span class="text-[11px] font-bold uppercase text-emerald-700">${esc(lcSelectedTemplate.cat)}</span>
+              <h3 class="font-bold text-base text-navy-900">${esc(lcSelectedTemplate.name)}</h3>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="refreshAiCaseAndDocument()" class="px-3 py-1.5 rounded-lg bg-navy-700 hover:bg-navy-800 text-white text-xs font-semibold">Perbarui Draf</button>
+              <button type="button" onclick="downloadTextAsWord('lcDocEditor', 'Surat_${esc(lcSelectedTemplate.name).replace(/[^a-zA-Z0-9]/g, '_')}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Unduh Word (.doc)</button>
+              <button type="button" onclick="printTextArea('lcDocEditor', '${esc(lcSelectedTemplate.name)}')" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-medium text-slate-700">Cetak / PDF</button>
+            </div>
           </div>
-          <div>
-            <label class="block font-medium text-slate-600 mb-1">Pihak Lawan / Pihak Kedua</label>
-            <input id="lcGenOpposing" type="text" value="PT Mitra Lawan Sejahtera" oninput="generateLcDocDraft()" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg" />
-          </div>
-          <div class="sm:col-span-2">
-            <label class="block font-medium text-slate-600 mb-1">Pokok Perkara / Objek / Nilai (Opsional)</label>
-            <input id="lcGenSubject" type="text" placeholder="Mis. Perjanjian Pasokan Barang No. 12/PKS/2026 senilai Rp 1,5 Miliar" oninput="generateLcDocDraft()" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg" />
-          </div>
-        </div>
 
-        <textarea id="lcDocEditor" rows="17" class="w-full p-4 text-xs font-mono leading-relaxed text-slate-800 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-600">${esc(buildGenericLegalTemplateText(lcSelectedTemplate.cat, lcSelectedTemplate.name, db.clients[0]?.name || '[Nama Klien]', 'PT Mitra Lawan Sejahtera', ''))}</textarea>
+          <textarea id="lcDocEditor" rows="22" class="w-full p-4 text-xs font-mono leading-relaxed text-slate-800 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-600">${esc(buildProfessionalLegalDocument(lcSelectedTemplate.cat, lcSelectedTemplate.name, clientName, lcCaseState.opposingParty, lcCaseState.opposingAddress, lcCaseState.chronology, ai))}</textarea>
+        </div>
       </div>
     </div>
   `;
+}
+
+function renderAiInsightsColumns(ai) {
+  return `
+    <!-- Sumber Hukum Terkait (Klik ke Sumber Asli) -->
+    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+      <div class="font-bold text-navy-900 flex items-center justify-between">
+        <span>Sumber Hukum Terkait (${esc(ai.primaryDomain)})</span>
+      </div>
+      <div class="space-y-2 max-h-56 overflow-y-auto pr-1">
+        ${ai.relatedRules.map(r => `
+          <div class="p-2.5 rounded-lg bg-white border border-slate-200 space-y-1">
+            <div class="font-semibold text-navy-900">${esc(r.title)}</div>
+            <div class="text-[11px] text-slate-600">${esc(r.summary)}</div>
+            <a href="${esc(r.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="inline-block text-[11px] font-semibold text-emerald-700 hover:underline">Baca Sumber Asli ↗</a>
+          </div>
+        `).join('')}
+        ${ai.relatedStatutes.map(s => `
+          <div class="p-2.5 rounded-lg bg-white border border-slate-200 space-y-1">
+            <div class="font-semibold text-navy-900">${esc(s.code)} — ${esc(s.pasal)}</div>
+            <div class="text-[11px] text-slate-600">${esc(s.title)}</div>
+            <div class="flex gap-3">
+              <a href="${esc(getStatuteSourceUrl(s))}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-emerald-700 hover:underline">Buka JDIH ↗</a>
+              <button type="button" onclick="openReadStatuteModal('${esc(s.id)}')" class="text-[11px] font-semibold text-navy-700 hover:underline">Baca Bunyi Pasal</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <!-- Yurisprudensi Terkait (Klik ke Direktori Putusan MA) -->
+    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+      <div class="font-bold text-navy-900">Yurisprudensi Terkait</div>
+      <div class="space-y-2 max-h-56 overflow-y-auto pr-1">
+        ${ai.relatedJuris.map(j => {
+          const jUrl = 'https://putusan3.mahkamahagung.go.id/search.html?q=' + encodeURIComponent(j.no);
+          return `
+            <div class="p-2.5 rounded-lg bg-white border border-slate-200 space-y-1">
+              <div class="font-semibold text-navy-900">${esc(j.no)}</div>
+              <div class="text-[11px] text-slate-700">${esc(j.rule)}</div>
+              <a href="${esc(jUrl)}" target="_blank" rel="noopener noreferrer" class="inline-block text-[11px] font-semibold text-emerald-700 hover:underline">Buka Putusan MA ↗</a>
+            </div>`;
+        }).join('')}
+      </div>
+    </div>
+
+    <!-- Istilah & Adegium Hukum Terkait -->
+    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+      <div class="font-bold text-navy-900">Istilah & Adegium Hukum Terkait</div>
+      <div class="space-y-2 max-h-56 overflow-y-auto pr-1">
+        ${ai.relatedMaxims.map(m => `
+          <div class="p-2.5 rounded-lg bg-white border border-slate-200 space-y-0.5">
+            <div class="font-semibold italic text-navy-900">${esc(m.maxim)}</div>
+            <div class="text-[11px] text-slate-600">${esc(m.meaning)}</div>
+          </div>
+        `).join('')}
+        ${ai.relatedTerms.map(t => `
+          <div class="p-2.5 rounded-lg bg-white border border-slate-200 space-y-0.5">
+            <div class="font-semibold text-sky-900">${esc(t.term)}</div>
+            <div class="text-[11px] text-slate-600">${esc(t.meaning)}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function updateAiResultsLive() {
+  const ai = analyzeCaseWithAI(lcCaseState.chronology, lcSelectedTemplate.cat + ' ' + lcSelectedTemplate.name);
+  const box = document.getElementById('lcAiInsightsBox');
+  if (box) box.innerHTML = renderAiInsightsColumns(ai);
+  const clientObj = db.clients.find(c => String(c.id) === String(lcCaseState.clientId)) || { name: '[Nama Klien]', city: 'Jakarta' };
+  const clientName = lcCaseState.clientId === 'custom' ? (lcCaseState.clientCustom.trim() || '[Nama Klien]') : clientObj.name;
+  const ed = document.getElementById('lcDocEditor');
+  if (ed) ed.value = buildProfessionalLegalDocument(lcSelectedTemplate.cat, lcSelectedTemplate.name, clientName, lcCaseState.opposingParty, lcCaseState.opposingAddress, lcCaseState.chronology, ai);
+}
+
+function refreshAiCaseAndDocument() {
+  const customInp = document.getElementById('lcGenClientCustom');
+  if (customInp) customInp.classList.toggle('hidden', lcCaseState.clientId !== 'custom');
+  updateAiResultsLive();
+  showToast('Riset AI & draf surat profesional berhasil diperbarui');
 }
 
 function selectLcTemplate(cat, name) {
@@ -383,57 +585,220 @@ function selectLcTemplate(cat, name) {
   render();
 }
 
-function generateLcDocDraft() {
-  const client = document.getElementById('lcGenClient')?.value || '[Nama Klien]';
-  const opp = document.getElementById('lcGenOpposing')?.value || '[Nama Pihak Lawan]';
-  const subj = document.getElementById('lcGenSubject')?.value || '';
-  const ed = document.getElementById('lcDocEditor');
-  if (ed) ed.value = buildGenericLegalTemplateText(lcSelectedTemplate.cat, lcSelectedTemplate.name, client, opp, subj);
-}
-
-function buildGenericLegalTemplateText(cat, title, client, opp, subj) {
+function buildProfessionalLegalDocument(cat, title, client, opp, oppAddr, chronology, ai) {
   const user = (typeof getAuthUser === 'function' && getAuthUser()) || { name: 'Ahmad Cecep Komarudin, S.H., M.H.', title: 'Managing Partner' };
   const tgl = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-  const objek = subj.trim() || `[Uraikan Objek / Nomor Perjanjian / Perkara ${title}]`;
+  const chron = (chronology || '').trim() || `[Uraikan kronologi lengkap peristiwa hukum antara ${client} dan ${opp}, termasuk tanggal kejadian, nilai transaksi/kerugian, serta bukti pendukung]`;
+  const oppCity = (oppAddr || '').trim() || 'Jakarta';
 
+  const dasarHukum = [
+    ...ai.relatedRules.map(r => `- ${r.title}: ${r.summary}`),
+    ...ai.relatedStatutes.map(s => `- ${s.code} ${s.pasal} (${s.title}): ${s.text}`)
+  ].join('\n') || '- Ketentuan peraturan perundang-undangan yang berlaku di Republik Indonesia.';
+
+  const yurisprudensiList = ai.relatedJuris.map(j => `- ${j.no}: ${j.rule}`).join('\n') || '- Yurisprudensi Mahkamah Agung RI yang relevan.';
+  const adegiumList = ai.relatedMaxims.map(m => `- ${m.maxim} (${m.meaning})`).join('\n');
+  const nilaiTerdeteksi = ai.amounts.length > 0 ? ai.amounts.join(', ') : '[Sesuai Perincian Kerugian / Nilai Kontrak]';
+
+  const lowTitle = title.toLowerCase();
+
+  // 1. GUGATAN / PERMOHONAN PENGADILAN
+  if (lowTitle.includes('gugatan') || lowTitle.includes('permohonan')) {
+    const forum = lowTitle.includes('phi') ? 'Pengadilan Hubungan Industrial pada Pengadilan Negeri'
+      : (lowTitle.includes('cerai') || lowTitle.includes('waris') || lowTitle.includes('isbat') || lowTitle.includes('hadhanah')) ? 'Pengadilan Agama'
+      : lowTitle.includes('ptun') || lowTitle.includes('ktun') ? 'Pengadilan Tata Usaha Negara'
+      : (lowTitle.includes('pkpu') || lowTitle.includes('pailit')) ? 'Pengadilan Niaga pada Pengadilan Negeri'
+      : 'Pengadilan Negeri';
+
+    return `Jakarta, ${tgl}
+
+Kepada Yth.
+Ketua ${forum} ${oppCity}
+Di Tempat
+
+Perihal: ${title.toUpperCase()}
+
+Dengan hormat,
+
+Yang bertanda tangan di bawah ini:
+${user.name}, Advokat dan Konsultan Hukum pada kantor hukum ACK LAW FIRM | ACK & PARTNERS, berkedudukan di Jakarta, berdasarkan Surat Kuasa Khusus tertanggal ${tgl}, bertindak untuk dan atas nama serta sah mewakili:
+
+   NAMA / BADAN HUKUM : ${client}
+   (Selanjutnya disebut sebagai "PENGGUGAT / PEMOHON")
+
+Dengan ini mengajukan ${title} terhadap:
+
+   NAMA / BADAN HUKUM : ${opp}
+   ALAMAT / DOMISILI  : ${oppCity}
+   (Selanjutnya disebut sebagai "TERGUGAT / TERMOHON")
+
+I. POSITA (DUDUK PERKARA)
+1. Bahwa Penggugat memiliki hubungan hukum yang sah dan kepentingan hukum langsung dalam perkara a quo sebagaimana diuraikan dalam fakta hukum berikut:
+${chron}
+2. Bahwa akibat perbuatan/kelalaian Tergugat tersebut di atas, Penggugat mengalami kerugian nyata sebesar ${nilaiTerdeteksi}.
+3. Bahwa Penggugat telah menempuh upaya musyawarah serta peringatan secara patut, namun Tergugat tidak menunjukkan itikad baik penyelesaian.
+
+II. DASAR HUKUM, YURISPRUDENSI & DOKTRIN
+${dasarHukum}
+
+Yurisprudensi Mahkamah Agung / Putusan MK yang mendukung dalil Penggugat:
+${yurisprudensiList}
+
+Asas & Adegium Hukum:
+${adegiumList}
+
+III. PETITUM
+Berdasarkan seluruh uraian Posita dan Dasar Hukum tersebut di atas, Penggugat memohon kepada Majelis Hakim Yang Mulia agar berkenan menjatuhkan putusan sebagai berikut:
+
+PRIMAIR:
+1. Mengabulkan gugatan/permohonan Penggugat untuk seluruhnya;
+2. Menyatakan Tergugat telah melakukan pelanggaran hukum / wanprestasi yang merugikan Penggugat;
+3. Menghukum Tergugat untuk memenuhi kewajibannya dan/atau membayar ganti kerugian kepada Penggugat sebesar ${nilaiTerdeteksi};
+4. Menghukum Tergugat untuk membayar seluruh biaya perkara yang timbul.
+
+SUBSIDIAIR:
+Apabila Majelis Hakim berpendapat lain, mohon putusan yang seadil-adilnya (Ex Aequo Et Bono).
+
+Hormat kami,
+Kuasa Hukum Penggugat/Pemohon,
+ACK LAW FIRM | ACK & PARTNERS
+
+( ${user.name} )`;
+  }
+
+  // 2. KONTRAK / PERJANJIAN
+  if (cat.includes('Kontrak') || lowTitle.includes('perjanjian') || lowTitle.includes('mou') || lowTitle.includes('nda') || lowTitle.includes('pkwt') || lowTitle.includes('cspa')) {
+    return `${title.toUpperCase()}
+====================================================================
+
+Pada hari ini, tanggal ${tgl}, bertempat di Jakarta, telah dibuat dan ditandatangani ${title} oleh dan antara:
+
+1. ${client}, suatu badan hukum/subjek hukum yang berkedudukan sah, dalam hal ini diwakili secara sah oleh kuasanya/direksinya (selanjutnya disebut "PIHAK PERTAMA"); dan
+2. ${opp}, berkedudukan di ${oppCity} (selanjutnya disebut "PIHAK KEDUA").
+
+PIHAK PERTAMA dan PIHAK KEDUA secara bersama-sama disebut "PARA PIHAK".
+
+MENERANGKAN TERLEBIH DAHULU (RECITALS):
+Bahwa PARA PIHAK bermaksud mengikatkan diri dalam kerja sama/transaksi hukum dengan latar belakang dan objek sebagai berikut:
+${chron}
+
+Oleh karena itu, berdasarkan Pasal 1320 dan Pasal 1338 KUHPerdata (Asas Pacta Sunt Servanda), PARA PIHAK sepakat menyusun ketentuan sebagai berikut:
+
+PASAL 1 — RUANG LINGKUP & OBJEK PERJANJIAN
+PARA PIHAK sepakat melaksanakan hak dan kewajiban sesuai uraian objek perjanjian dengan nilai transaksi/komitmen sebesar ${nilaiTerdeteksi}.
+
+PASAL 2 — HAK DAN KEWAJIBAN PARA PIHAK
+1. PIHAK PERTAMA berkewajiban memenuhi prestasi sesuai jadwal dan standar yang disepakati serta berhak menerima pemenuhan prestasi dari PIHAK KEDUA.
+2. PIHAK KEDUA berkewajiban melaksanakan prestasi secara tepat waktu dan penuh itikad baik (Bona Fides).
+
+PASAL 3 — JANGKA WAKTU & PEMBAYARAN
+Ketentuan jangka waktu pelaksanaan dan tata cara pembayaran berlaku efektif sejak tanggal penandatanganan Perjanjian ini.
+
+PASAL 4 — WANPRESTASI & PENGAKHIRAN
+Apabila salah satu pihak lalai memenuhi kewajibannya, pihak lainnya berhak memberikan teguran tertulis (Somasi) sesuai Pasal 1238 KUHPerdata sebelum menempuh upaya hukum.
+
+PASAL 5 — HUKUM YANG BERLAKU & PENYELESAIAN SENGKETA
+Perjanjian ini tunduk pada hukum Republik Indonesia. Segala perselisihan diselesaikan secara musyawarah untuk mufakat, dan apabila tidak tercapai, diselesaikan melalui Pengadilan Negeri / Arbitrase BANI yang berwenang.
+
+Demikian Perjanjian ini dibuat dalam rangkap 2 (dua) bermeterai cukup dan memiliki kekuatan hukum yang sama.
+
+PIHAK PERTAMA                              PIHAK KEDUA
+${client}                                  ${opp}
+
+
+( _______________________ )                ( _______________________ )`;
+  }
+
+  // 3. LEGAL OPINION / MEMO HUKUM
+  if (lowTitle.includes('opinion') || lowTitle.includes('ldd') || lowTitle.includes('memo') || lowTitle.includes('summary')) {
+    return `ACK LAW FIRM | ACK & PARTNERS
+PENDAPAT HUKUM (LEGAL OPINION) — RAHASIA & KONFIDENSIAL
+====================================================================
+Kepada       : ${client}
+Pihak Terkait: ${opp} (${oppCity})
+Tanggal      : ${tgl}
+Topik        : ${title} (${ai.primaryDomain})
+
+I. RINGKASAN EKSEKUTIF (EXECUTIVE SUMMARY)
+Pendapat hukum ini disusun untuk memberikan analisis yuridis objektif mengenai posisi hukum ${client} terkait permasalahan dengan ${opp}.
+
+II. FAKTA HUKUM
+${chron}
+Nilai Eksposur / Objek Teridentifikasi: ${nilaiTerdeteksi}.
+
+III. DASAR HUKUM & YURISPRUDENSI TERKINI
+${dasarHukum}
+
+Yurisprudensi Terkait:
+${yurisprudensiList}
+
+IV. ANALISIS HUKUM & ADEGIUM
+${adegiumList}
+Berdasarkan fakta hukum di atas, ${client} memiliki kedudukan hukum yang kuat untuk menuntut pemenuhan hak atau perlindungan hukum sesuai mekanisme ${ai.primaryDomain}.
+
+V. REKOMENDASI LANGKAH HUKUM
+1. Mengamankan seluruh bukti transaksi, korespondensi elektronik (UU ITE No. 1 Tahun 2024), dan dokumen perikatan asli.
+2. Mengirimkan Somasi/Teguran Tertulis resmi kepada ${opp} sebelum menempuh jalur litigasi/arbitrase/pelaporan resmi.
+
+Disusun oleh,
+ACK LAW FIRM | ACK & PARTNERS
+( ${user.name} )`;
+  }
+
+  // 4. SOMASI / SURAT RESMI / JAWABAN / REPLIK / DUPLIK / LAINNYA
   return `ACK LAW FIRM | ACK & PARTNERS
 Advocates & Legal Consultants — Jakarta, Indonesia
 ====================================================================
 
-DOKUMEN HUKUM   : ${title.toUpperCase()}
-KATEGORI        : ${cat}
-TANGGAL         : ${tgl}
+Jakarta, ${tgl}
 
-I. PARA PIHAK
-1. Klien / Pihak Pertama   : ${client}
-   (Diwakili oleh Kuasa Hukum: ${user.name} — ACK Law Firm | ACK & Partners)
-2. Pihak Lawan / Terkait   : ${opp}
+Perihal   : ${title.toUpperCase()}
+Klien     : ${client}
+Pihak Lawan: ${opp} (${oppCity})
 
-II. OBJEK & DUDUK PERKARA
-${objek}
+Dengan hormat,
 
-Bahwa berdasarkan fakta-fakta hukum dan dokumen pendukung yang ada, dengan ini disampaikan uraian terstruktur mengenai ${title} sebagai berikut:
-1. Latar Belakang Hubungan Hukum: [Lengkapi tanggal & dasar hubungan hukum para pihak].
-2. Uraian Peristiwa / Prestasi / Keberatan: [Lengkapi kronologi secara runtut].
-3. Alat Bukti Pendukung: [Daftar bukti surat P-1 s/d P-... dan keterangan saksi/ahli].
+Yang bertanda tangan di bawah ini, ${user.name}, Advokat pada kantor hukum ACK Law Firm | ACK & Partners, bertindak untuk dan atas nama serta sah mewakili kepentingan hukum ${client}.
 
-III. LANDASAN HUKUM & YURISPRUDENSI
-- Mengacu pada ketentuan peraturan perundang-undangan Republik Indonesia yang berlaku di bidang ${cat} (termasuk KUHPerdata, KUHP Baru UU 1/2023, UU No. 6 Tahun 2023 Cipta Kerja, serta SEMA/PERMA terbaru).
-- Memperhatikan kaidah Yurisprudensi Mahkamah Agung RI yang relevan dengan pokok sengketa.
+I. URAIAN FAKTA & KRONOLOGI
+${chron}
 
-IV. PERMOHONAN / TUNTUTAN / KESEPAKATAN (PETITUM)
-Berdasarkan seluruh uraian di atas, kami memohon/menyatakan agar:
-1. Menerima dan mengabulkan seluruh permohonan/tuntutan ${client};
-2. Menyatakan tindakan/ketentuan terkait ${objek} sah menurut hukum;
-3. Menghukum/mewajibkan ${opp} untuk memenuhi kewajiban hukumnya sesuai ketentuan yang berlaku.
+II. LANDASAN HUKUM TERKINI & YURISPRUDENSI
+${dasarHukum}
+
+Yurisprudensi Mahkamah Agung / Putusan MK:
+${yurisprudensiList}
+
+Adegium & Asas Hukum:
+${adegiumList}
+
+III. PERNYATAAN SIKAP / TUNTUTAN HUKUM
+Berdasarkan uraian fakta dan dasar hukum tersebut di atas, kami menegaskan posisi hukum ${client} agar ${opp} segera menindaklanjuti penyelesaian kewajiban hukumnya (termasuk objek/nilai ${nilaiTerdeteksi}) secara tertulis dan beritikad baik dalam tenggang waktu yang patut sesuai ketentuan peraturan perundang-undangan Republik Indonesia.
+
+Demikian dokumen ${title} ini disampaikan untuk menjadi perhatian dan dipergunakan sebagaimana mestinya.
 
 Hormat kami,
-Kuasa Hukum / Penyusun,
+Kuasa Hukum ${client}
 ACK LAW FIRM | ACK & PARTNERS
 
 
 ( ${user.name} )
 ${user.title || 'Advokat'}`;
+}
+
+function openReadStatuteModal(statuteId) {
+  const s = STATUTE_LIBRARY_1174.find(x => x.id === statuteId);
+  if (!s) return;
+  openModal(`${s.code} — ${s.pasal}`, `
+    <div class="space-y-3 text-xs">
+      <div class="font-bold text-sm text-navy-900">${esc(s.title)}</div>
+      <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 leading-relaxed text-slate-700">${esc(s.text)}</div>
+      <div class="flex items-center justify-between pt-1">
+        <a href="${esc(getStatuteSourceUrl(s))}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Buka di JDIH Sumber Asli ↗</a>
+        <button type="button" onclick="closeModal()" class="px-3.5 py-2 rounded-lg border border-slate-300 text-slate-700">Tutup</button>
+      </div>
+    </div>
+  `);
 }
 
 // ============================================================================
@@ -466,19 +831,19 @@ function renderLcPleidoi() {
           <input id="plCharge" type="text" value="Pasal 492 KUHP Baru (UU 1/2023) — Dituntut 2 Tahun Penjara" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
         </div>
         <div>
-          <label class="block font-semibold text-slate-700 mb-1">1. Analisis Fakta Persidangan (Saksi, Ahli, Surat)</label>
+          <label class="block font-semibold text-slate-700 mb-1">Analisis Fakta Persidangan (Saksi, Ahli, Surat)</label>
           <textarea id="plFacts" rows="3" class="w-full p-2.5 border border-slate-300 rounded-lg">Keterangan saksi-saksi di persidangan menunjukkan adanya perjanjian bisnis yang sah (hubungan keperdataan) dan tidak terdapat bukti tipu muslihat sejak awal perikatan.</textarea>
         </div>
         <div>
-          <label class="block font-semibold text-slate-700 mb-1">2. Analisis Unsur Pasal (Yang Tidak Terbukti)</label>
+          <label class="block font-semibold text-slate-700 mb-1">Analisis Unsur Pasal (Yang Tidak Terbukti)</label>
           <textarea id="plElements" rows="3" class="w-full p-2.5 border border-slate-300 rounded-lg">Unsur "dengan maksud menguntungkan diri sendiri secara melawan hukum" serta unsur "tipu muslihat/rangkaian kebohongan" tidak terbukti secara sah dan meyakinkan (Pasal 183 KUHAP).</textarea>
         </div>
         <div>
-          <label class="block font-semibold text-slate-700 mb-1">3. Sanggahan Requisitoir Penuntut Umum</label>
+          <label class="block font-semibold text-slate-700 mb-1">Sanggahan Requisitoir Penuntut Umum</label>
           <textarea id="plRebuttal" rows="3" class="w-full p-2.5 border border-slate-300 rounded-lg">Tuntutan JPU mengabaikan fakta bahwa sebagian prestasi telah dilaksanakan oleh Terdakwa dan sengketa murni merupakan wanprestasi perdata (Putusan MA No. 139 K/Pid/2011).</textarea>
         </div>
         <div>
-          <label class="block font-semibold text-slate-700 mb-1">4. Alasan Penghapus / Peringan Pidana & Petitum</label>
+          <label class="block font-semibold text-slate-700 mb-1">Alasan Penghapus / Peringan Pidana & Petitum</label>
           <div class="space-y-2">
             <input id="plMitigation" type="text" value="Terdakwa bersikap kooperatif, belum pernah dihukum, dan telah beritikad baik menyelesaikan kewajiban perdata." class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
             <select id="plPetitumType" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-semibold text-navy-900">
@@ -556,7 +921,7 @@ ACK LAW FIRM | ACK & PARTNERS
 }
 
 // ============================================================================
-// 3. KALKULATOR WARIS KHI (KOMPILASI HUKUM ISLAM)
+// 3. KALKULATOR WARIS KHI
 // ============================================================================
 function renderLcWarisKhi() {
   return `
@@ -663,60 +1028,42 @@ function calculateWarisKhi() {
   const isKalalah = !hasChild && !hasFather;
   const shares = [];
 
-  // 1. Pasangan
   if (spouseCount > 0) {
     if (gender === 'male') {
-      const frac = hasChild ? 1 / 8 : 1 / 4;
-      shares.push({ name: `Istri (${spouseCount} org)`, frac, base: 'Pasal 180 KHI', fixed: true, count: spouseCount });
+      shares.push({ name: `Istri (${spouseCount} org)`, frac: hasChild ? 1 / 8 : 1 / 4, base: 'Pasal 180 KHI', count: spouseCount });
     } else {
-      const frac = hasChild ? 1 / 4 : 1 / 2;
-      shares.push({ name: 'Suami', frac, base: 'Pasal 179 KHI', fixed: true, count: 1 });
+      shares.push({ name: 'Suami', frac: hasChild ? 1 / 4 : 1 / 2, base: 'Pasal 179 KHI', count: 1 });
     }
   }
-
-  // 2. Ibu
   if (hasMother) {
     const manySiblings = (brothers + sisters) >= 2;
-    const frac = (hasChild || manySiblings) ? 1 / 6 : 1 / 3;
-    shares.push({ name: 'Ibu', frac, base: 'Pasal 178 KHI', fixed: true, count: 1 });
+    shares.push({ name: 'Ibu', frac: (hasChild || manySiblings) ? 1 / 6 : 1 / 3, base: 'Pasal 178 KHI', count: 1 });
   }
-
-  // 3. Ayah
   if (hasFather) {
-    const frac = hasChild ? 1 / 6 : 1 / 3;
-    shares.push({ name: 'Ayah', frac, base: 'Pasal 177 KHI', fixed: hasChild, count: 1 });
+    shares.push({ name: 'Ayah', frac: hasChild ? 1 / 6 : 1 / 3, base: 'Pasal 177 KHI', count: 1 });
   }
-
-  // 4. Anak
   if (sons > 0) {
     shares.push({ name: `Anak Laki-laki (${sons}) & Perempuan (${daughters}) [Ashabah 2:1]`, frac: 0, base: 'Pasal 176 KHI', ashabahChild: true, sons, daughters, count: sons + daughters });
   } else if (daughters > 0) {
-    const frac = daughters === 1 ? 1 / 2 : 2 / 3;
-    shares.push({ name: `Anak Perempuan (${daughters} org)`, frac, base: 'Pasal 176 KHI', fixed: true, count: daughters });
+    shares.push({ name: `Anak Perempuan (${daughters} org)`, frac: daughters === 1 ? 1 / 2 : 2 / 3, base: 'Pasal 176 KHI', count: daughters });
   }
-
-  // 5. Saudara jika Kalalah
   if (isKalalah && (brothers + sisters) > 0) {
     if (brothers > 0) {
       shares.push({ name: `Saudara Lk (${brothers}) & Pr (${sisters}) [Ashabah 2:1]`, frac: 0, base: 'Pasal 181-182 KHI', ashabahSib: true, brothers, sisters, count: brothers + sisters });
     } else {
-      const frac = sisters === 1 ? 1 / 2 : 2 / 3;
-      shares.push({ name: `Saudara Perempuan (${sisters} org)`, frac, base: 'Pasal 182 KHI', fixed: true, count: sisters });
+      shares.push({ name: `Saudara Perempuan (${sisters} org)`, frac: sisters === 1 ? 1 / 2 : 2 / 3, base: 'Pasal 182 KHI', count: sisters });
     }
   }
 
   let fixedSum = shares.reduce((s, x) => s + x.frac, 0);
   const ashabahEntry = shares.find(x => x.ashabahChild || x.ashabahSib || (!hasChild && hasFather && x.name === 'Ayah'));
-
   if (fixedSum > 1) {
-    // Aul: perkecil proporsional
     shares.forEach(x => { if (x.frac > 0) x.frac = x.frac / fixedSum; });
   } else if (fixedSum < 1) {
     const rem = 1 - fixedSum;
     if (ashabahEntry) {
       ashabahEntry.frac += rem;
     } else {
-      // Radd ke ahli waris darah (selain pasangan)
       const blood = shares.filter(x => !x.name.includes('Istri') && !x.name.includes('Suami'));
       const bloodSum = blood.reduce((s, x) => s + x.frac, 0);
       if (bloodSum > 0) blood.forEach(x => { x.frac += rem * (x.frac / bloodSum); });
@@ -759,10 +1106,10 @@ function calculateWarisKhi() {
 }
 
 // ============================================================================
-// 4. PERPUSTAKAAN PASAL (1.174 ENTRI PASAL)
+// 4. PERPUSTAKAAN PASAL (TANPA ANGKA, TANPA TAMBAH MANUAL, BISA KLIK SUMBER ASLI)
 // ============================================================================
 function renderLcStatutes() {
-  const all = [...(db.customStatutes || []), ...STATUTE_LIBRARY_1174];
+  const all = STATUTE_LIBRARY_1174;
   const books = ['all', ...Array.from(new Set(all.map(s => s.code)))];
   const q = lcStatuteSearch.trim().toLowerCase();
   const filtered = all.filter(s => {
@@ -773,20 +1120,16 @@ function renderLcStatutes() {
 
   return `
     <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h3 class="font-bold text-base text-navy-900">Perpustakaan Pasal (${all.length.toLocaleString('id-ID')} Entri Pasal)</h3>
-          <p class="text-xs text-slate-500">Pencarian cepat pasal KUHPerdata, KUHP Baru (UU 1/2023), KUHAP, KHI, UU PT/Cipta Kerja, UUPA, UU ITE, dan pasal tambahan firma.</p>
-        </div>
-        <button type="button" onclick="openAddStatuteModal()" class="px-3.5 py-2 rounded-lg bg-navy-700 hover:bg-navy-800 text-white text-xs font-semibold">+ Tambah / Update Pasal</button>
+      <div>
+        <h3 class="font-bold text-base text-navy-900">Perpustakaan Pasal Hukum Indonesia</h3>
+        <p class="text-xs text-slate-500">Pencarian cepat pasal KUHPerdata, KUHP Baru (UU 1/2023), KUHAP, KHI, UU PT & Cipta Kerja, UUPA, UU ITE, dan peraturan terkait — lengkap dengan tautan ke JDIH sumber aslinya.</p>
       </div>
       <div class="flex flex-col sm:flex-row gap-3">
         <input type="text" value="${esc(lcStatuteSearch)}" oninput="lcStatuteSearch=this.value; render();" placeholder="Cari nomor pasal atau kata kunci (mis. Pasal 1365, 492, 176 KHI, wanprestasi)..." class="flex-1 px-3.5 py-2 text-xs border border-slate-300 rounded-lg" />
         <select onchange="lcStatuteBook=this.value; render();" class="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white">
-          ${books.map(b => `<option value="${esc(b)}" ${lcStatuteBook === b ? 'selected' : ''}>${b === 'all' ? 'Semua Kitab / UU' : esc(b)}</option>`).join('')}
+          ${books.map(b => `<option value="${esc(b)}" ${lcStatuteBook === b ? 'selected' : ''}>${b === 'all' ? 'Semua Kitab / Undang-Undang' : esc(b)}</option>`).join('')}
         </select>
       </div>
-      <div class="text-xs text-slate-500">Menampilkan <b>${Math.min(filtered.length, 40)}</b> dari <b>${filtered.length.toLocaleString('id-ID')}</b> entri pasal yang cocok.</div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[520px] overflow-y-auto pr-1">
         ${filtered.slice(0, 40).map(s => `
           <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5">
@@ -796,6 +1139,9 @@ function renderLcStatutes() {
             </div>
             <div class="font-bold text-xs text-navy-900">${esc(s.title)}</div>
             <p class="text-xs text-slate-600 leading-relaxed">${esc(s.text)}</p>
+            <div class="flex items-center justify-end gap-3 pt-1">
+              <a href="${esc(getStatuteSourceUrl(s))}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-emerald-700 hover:underline">Baca Sumber Asli (JDIH) ↗</a>
+            </div>
           </div>
         `).join('')}
       </div>
@@ -804,10 +1150,10 @@ function renderLcStatutes() {
 }
 
 // ============================================================================
-// 5. PERPUSTAKAAN YURISPRUDENSI
+// 5. PERPUSTAKAAN YURISPRUDENSI (TANPA ANGKA, TANPA TAMBAH MANUAL, BISA KLIK SUMBER ASLI)
 // ============================================================================
 function renderLcJurisprudence() {
-  const all = [...(db.customJurisprudence || []), ...SEED_JURISPRUDENCE];
+  const all = SEED_JURISPRUDENCE;
   const areas = ['all', ...Array.from(new Set(all.map(j => j.area)))];
   const q = lcJurSearch.trim().toLowerCase();
   const filtered = all.filter(j => {
@@ -818,12 +1164,9 @@ function renderLcJurisprudence() {
 
   return `
     <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h3 class="font-bold text-base text-navy-900">Perpustakaan Yurisprudensi Lintas Bidang (${all.length} Putusan)</h3>
-          <p class="text-xs text-slate-500">Referensi kaidah hukum Mahkamah Agung, SEMA, dan Putusan MK mencakup Perdata, Hukum Keluarga, Ketenagakerjaan, Korporasi, HKI, dan Pidana.</p>
-        </div>
-        <button type="button" onclick="openAddJurisModal()" class="px-3.5 py-2 rounded-lg bg-navy-700 hover:bg-navy-800 text-white text-xs font-semibold">+ Tambah Yurisprudensi</button>
+      <div>
+        <h3 class="font-bold text-base text-navy-900">Perpustakaan Yurisprudensi Lintas Bidang</h3>
+        <p class="text-xs text-slate-500">Referensi kaidah hukum Mahkamah Agung, SEMA, dan Putusan MK beserta tautan langsung ke Direktori Putusan resmi.</p>
       </div>
       <div class="flex flex-col sm:flex-row gap-3">
         <input type="text" value="${esc(lcJurSearch)}" oninput="lcJurSearch=this.value; render();" placeholder="Cari nomor putusan atau kaidah hukum (mis. gono-gini, wanprestasi, 168/PUU)..." class="flex-1 px-3.5 py-2 text-xs border border-slate-300 rounded-lg" />
@@ -832,80 +1175,27 @@ function renderLcJurisprudence() {
         </select>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        ${filtered.map(j => `
-          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-bold text-xs text-navy-900">${esc(j.no)}</span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">${esc(j.area)} (${j.year})</span>
-            </div>
-            <p class="text-xs font-medium text-slate-800 leading-relaxed">${esc(j.rule)}</p>
-            <p class="text-[11px] text-slate-500">${esc(j.summary)}</p>
-          </div>
-        `).join('')}
+        ${filtered.map(j => {
+          const jUrl = j.no.includes('MK')
+            ? 'https://www.mkri.id/index.php?page=web.Putusan&id=1&kat=1&cari=' + encodeURIComponent(j.no)
+            : 'https://putusan3.mahkamahagung.go.id/search.html?q=' + encodeURIComponent(j.no);
+          return `
+            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-xs text-navy-900">${esc(j.no)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">${esc(j.area)}</span>
+              </div>
+              <p class="text-xs font-medium text-slate-800 leading-relaxed">${esc(j.rule)}</p>
+              <p class="text-[11px] text-slate-500">${esc(j.summary)}</p>
+              <div class="text-right">
+                <a href="${esc(jUrl)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-emerald-700 hover:underline">Buka Putusan Asli ↗</a>
+              </div>
+            </div>`;
+        }).join('')}
       </div>
     </div>
   `;
 }
-
-// --- Modal Tambah/Update Pasal & Yurisprudensi ---
-function openAddStatuteModal() {
-  openModal('Tambah / Update Pasal ke Perpustakaan', `
-    <form id="addStatuteForm" class="space-y-3 text-xs">
-      <div class="grid grid-cols-2 gap-3">
-        <div><label class="block font-medium mb-1">Kitab / Undang-Undang</label><input id="stCode" required placeholder="Mis. UU ITE (1/2024)" class="w-full px-3 py-2 border border-slate-300 rounded-lg" /></div>
-        <div><label class="block font-medium mb-1">Nomor Pasal</label><input id="stPasal" required placeholder="Mis. Pasal 27B" class="w-full px-3 py-2 border border-slate-300 rounded-lg" /></div>
-      </div>
-      <div><label class="block font-medium mb-1">Judul / Pokok Pasal</label><input id="stTitle" required class="w-full px-3 py-2 border border-slate-300 rounded-lg" /></div>
-      <div><label class="block font-medium mb-1">Bunyi Lengkap Pasal</label><textarea id="stText" required rows="4" class="w-full p-2.5 border border-slate-300 rounded-lg"></textarea></div>
-      <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-3 py-2 border rounded-lg">Batal</button><button type="submit" class="px-4 py-2 bg-navy-700 text-white rounded-lg font-semibold">Simpan Pasal</button></div>
-    </form>
-  `);
-  document.getElementById('addStatuteForm').addEventListener('submit', e => {
-    e.preventDefault();
-    if (!Array.isArray(db.customStatutes)) db.customStatutes = [];
-    db.customStatutes.unshift({
-      id: 'cst-' + Date.now(),
-      code: document.getElementById('stCode').value.trim(),
-      pasal: document.getElementById('stPasal').value.trim(),
-      title: document.getElementById('stTitle').value.trim(),
-      text: document.getElementById('stText').value.trim(),
-      updated: 'Update Firma ' + new Date().getFullYear()
-    });
-    saveState(); closeModal(); render();
-    showToast('Pasal baru berhasil ditambahkan ke Perpustakaan Pasal');
-  });
-}
-
-function openAddJurisModal() {
-  openModal('Tambah / Update Yurisprudensi', `
-    <form id="addJurisForm" class="space-y-3 text-xs">
-      <div class="grid grid-cols-3 gap-3">
-        <div class="col-span-2"><label class="block font-medium mb-1">Nomor Putusan / SEMA</label><input id="jrNo" required placeholder="Mis. Putusan MA No. .../K/Pdt/2025" class="w-full px-3 py-2 border border-slate-300 rounded-lg" /></div>
-        <div><label class="block font-medium mb-1">Tahun</label><input id="jrYear" type="number" value="2026" required class="w-full px-3 py-2 border border-slate-300 rounded-lg" /></div>
-      </div>
-      <div><label class="block font-medium mb-1">Bidang Hukum</label><input id="jrArea" required value="Perdata" class="w-full px-3 py-2 border border-slate-300 rounded-lg" /></div>
-      <div><label class="block font-medium mb-1">Kaidah Hukum</label><textarea id="jrRule" required rows="3" class="w-full p-2.5 border border-slate-300 rounded-lg"></textarea></div>
-      <div><label class="block font-medium mb-1">Ringkasan Pertimbangan</label><textarea id="jrSum" rows="2" class="w-full p-2.5 border border-slate-300 rounded-lg"></textarea></div>
-      <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-3 py-2 border rounded-lg">Batal</button><button type="submit" class="px-4 py-2 bg-navy-700 text-white rounded-lg font-semibold">Simpan Yurisprudensi</button></div>
-    </form>
-  `);
-  document.getElementById('addJurisForm').addEventListener('submit', e => {
-    e.preventDefault();
-    if (!Array.isArray(db.customJurisprudence)) db.customJurisprudence = [];
-    db.customJurisprudence.unshift({
-      id: 'cjr-' + Date.now(),
-      no: document.getElementById('jrNo').value.trim(),
-      year: Number(document.getElementById('jrYear').value || 2026),
-      area: document.getElementById('jrArea').value.trim(),
-      rule: document.getElementById('jrRule').value.trim(),
-      summary: document.getElementById('jrSum').value.trim()
-    });
-    saveState(); closeModal(); render();
-    showToast('Yurisprudensi baru berhasil ditambahkan');
-  });
-}
-
-// openUpdateLegalHubModal() disediakan oleh js/modules/legal_hub_updates.js
 
 function downloadTextAsWord(elId, filenameBase) {
   const el = document.getElementById(elId);

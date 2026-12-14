@@ -20,97 +20,113 @@ const LATEST_INDONESIAN_RULES = [
   {
     domain: 'Pidana',
     title: 'UU No. 1 Tahun 2023 tentang KUHP Baru (Berlaku Penuh 2026)',
-    status: 'Berlaku Nasional 2026',
+    status: 'Berlaku Nasional',
+    sourceUrl: 'https://peraturan.bpk.go.id/Details/234935/uu-no-1-tahun-2023',
     summary: 'Menggantikan WvS kolonial. Memperkenalkan pidana pengawasan, pidana kerja sosial, pengakuan hukum yang hidup dalam masyarakat (Pasal 2), pertanggungjawaban pidana korporasi (Pasal 45–50), serta pembaruan pasal penipuan (Pasal 492) & penggelapan (Pasal 486).'
   },
   {
     domain: 'Pidana',
     title: 'Peraturan Kejaksaan No. 15 Tahun 2020 & Perpol No. 8 Tahun 2021 (Restorative Justice)',
     status: 'Aktif',
+    sourceUrl: 'https://peraturan.bpk.go.id/Search?keywords=restorative+justice+kejaksaan',
     summary: 'Mekanisme penghentian penuntutan/penyidikan berdasarkan keadilan restoratif untuk tindak pidana tertentu dengan syarat pemulihan kerugian korban dan kesepakatan damai.'
   },
   {
     domain: 'Pidana',
     title: 'PERMA No. 13 Tahun 2016 tentang Tata Cara Penanganan Perkara Tindak Pidana oleh Korporasi',
     status: 'Aktif',
+    sourceUrl: 'https://jdih.mahkamahagung.go.id/legal-detail/perma-nomor-13-tahun-2016',
     summary: 'Pedoman pemeriksaan korporasi sebagai subjek hukum pidana, termasuk pembebanan denda dan pembekuan izin usaha.'
   },
   {
     domain: 'Perdata',
     title: 'PERMA No. 7 Tahun 2022 jo. SK KMA No. 363/KMA/SK/XII/2022 (e-Court & e-Litigation)',
     status: 'Update Acara Perdata',
+    sourceUrl: 'https://jdih.mahkamahagung.go.id/legal-detail/perma-nomor-7-tahun-2022',
     summary: 'Mengatur pendaftaran perkara, pemanggilan elektronik (e-Summons), persidangan elektronik (e-Litigation), dan pembacaan putusan secara elektronik di seluruh lingkungan peradilan.'
   },
   {
     domain: 'Perdata',
     title: 'PERMA No. 4 Tahun 2019 tentang Gugatan Sederhana (Small Claim Court)',
     status: 'Aktif',
+    sourceUrl: 'https://jdih.mahkamahagung.go.id/legal-detail/perma-nomor-4-tahun-2019',
     summary: 'Penyelesaian gugatan wanprestasi atau PMH dengan nilai gugatan materiil maksimal Rp 500.000.000 diputus hakim tunggal dalam waktu paling lama 25 hari kerja.'
   },
   {
     domain: 'Perdata',
     title: 'SEMA No. 10 Tahun 2020 & SEMA No. 1 Tahun 2022 (Rumusan Kamar Perdata)',
     status: 'Update Yurisprudensi MA',
+    sourceUrl: 'https://jdih.mahkamahagung.go.id/legal-detail/sema-nomor-1-tahun-2022',
     summary: 'Penegasan mengenai keabsahan perjanjian dalam bahasa Indonesia (UU 24/2009), kriteria wanprestasi vs PMH, serta perlindungan pembeli beritikad baik.'
   },
   {
     domain: 'PHI & Ketenagakerjaan',
     title: 'Putusan MK No. 168/PUU-XXI/2023 (Uji Materi UU Cipta Kerja Klaster Ketenagakerjaan)',
     status: 'Update Penting',
+    sourceUrl: 'https://www.mkri.id/index.php?page=web.Putusan&id=1&kat=1&cari=168%2FPUU-XXI%2F2023',
     summary: 'Menegaskan batas maksimal PKWT 5 tahun termasuk perpanjangan, PHK wajib melalui perundingan bipartit yang sungguh-sungguh dan putusan lembaga PPHI jika gagal sepakat, serta pembaruan norma upah & pesangon.'
   },
   {
     domain: 'PHI & Ketenagakerjaan',
     title: 'UU No. 6 Tahun 2023 (Cipta Kerja) & PP No. 35 Tahun 2021',
     status: 'Aktif',
+    sourceUrl: 'https://peraturan.bpk.go.id/Details/246523/uu-no-6-tahun-2023',
     summary: 'Mengatur kompensasi berakhirnya PKWT, waktu kerja dan lembur, alih daya (outsourcing), serta formula uang pesangon, UPMK, dan UPH.'
   },
   {
     domain: 'Korporasi & Bisnis',
     title: 'UU No. 40 Tahun 2007 jo. UU No. 6 Tahun 2023 & PP No. 8 Tahun 2021 (Perseroan Terbatas)',
     status: 'Update Korporasi',
+    sourceUrl: 'https://peraturan.bpk.go.id/Details/39965/uu-no-40-tahun-2007',
     summary: 'Mengatur pendirian PT Perorangan untuk UMK, modal dasar sesuai kesepakatan pendiri, serta prinsip Fiduciary Duty Direksi (Pasal 97) dan pengawasan Komisaris.'
   },
   {
     domain: 'Korporasi & Bisnis',
     title: 'Perpres No. 13 Tahun 2018 (Beneficial Ownership / Pemilik Manfaat Korporasi)',
     status: 'Aktif',
+    sourceUrl: 'https://peraturan.bpk.go.id/Details/73578/perpres-no-13-tahun-2018',
     summary: 'Kewajiban setiap korporasi (PT, CV, Firma, Yayasan) menetapkan dan melaporkan Pemilik Manfaat sebenarnya kepada Kemenkumham melalui AHU Online.'
   },
   {
     domain: 'Agraria & Properti',
     title: 'PP No. 18 Tahun 2021 & Permen ATR/BPN No. 3 Tahun 2023 (Sertifikat Tanah Elektronik)',
     status: 'Update Agraria',
+    sourceUrl: 'https://peraturan.bpk.go.id/Details/161848/pp-no-18-tahun-2021',
     summary: 'Penerapan sertifikat hak atas tanah berbentuk elektronik (Sertipikat-el), Hak Pengelolaan, Satuan Rumah Susun, dan ketentuan daluwarsa keberatan 5 tahun atas sertifikat.'
   },
   {
     domain: 'Hukum Keluarga & Waris',
     title: 'Kompilasi Hukum Islam (Inpres No. 1 Tahun 1991) & UU No. 16 Tahun 2019',
     status: 'Aktif',
+    sourceUrl: 'https://peraturan.bpk.go.id/Details/122740/uu-no-16-tahun-2019',
     summary: 'Mengatur batas minimal usia perkawinan 19 tahun bagi laki-laki & perempuan, harta bersama (gono-gini), hadhanah, wasiat wajibah, dan pembagian waris (Pasal 171–214 KHI).'
   },
   {
     domain: 'Pajak & TUN',
     title: 'UU No. 7 Tahun 2021 tentang Harmonisasi Peraturan Perpajakan (UU HPP)',
     status: 'Update Pajak',
+    sourceUrl: 'https://peraturan.bpk.go.id/Details/185162/uu-no-7-tahun-2021',
     summary: 'Penggunaan NIK sebagai NPWP, tarif PPN 11%/12%, perubahan lapisan tarif PPh Orang Pribadi, dan pengurangan sanksi administrasi dalam proses keberatan/banding.'
   },
   {
     domain: 'Pajak & TUN',
     title: 'PERMA No. 6 Tahun 2018 tentang Pedoman Penyelesaian Sengketa Administrasi Pemerintahan',
     status: 'Aktif',
+    sourceUrl: 'https://jdih.mahkamahagung.go.id/legal-detail/perma-nomor-6-tahun-2018',
     summary: 'Mewajibkan pemohon menempuh Upaya Administratif (Keberatan & Banding Administratif) terlebih dahulu sebelum mengajukan gugatan ke PTUN.'
   },
   {
     domain: 'HKI & Siber',
     title: 'UU No. 1 Tahun 2024 (Perubahan Kedua UU ITE) & UU No. 27 Tahun 2022 (UU PDP)',
-    status: 'Update Siber 2024–2026',
+    status: 'Update Siber',
+    sourceUrl: 'https://peraturan.bpk.go.id/Details/274494/uu-no-1-tahun-2024',
     summary: 'Memperjelas delik aduan pencemaran nama baik elektronik (Pasal 27A), pemerasan elektronik (Pasal 27B), serta sanksi denda/pidana pelanggaran Pelindungan Data Pribadi (UU PDP).'
   },
   {
     domain: 'Kepailitan & Arbitrase',
     title: 'UU No. 37 Tahun 2004 (Kepailitan & PKPU) jo. SEMA No. 3 Tahun 2023',
     status: 'Update Niaga',
+    sourceUrl: 'https://peraturan.bpk.go.id/Details/40784/uu-no-37-tahun-2004',
     summary: 'Syarat 2 kreditor & utang jatuh tempo yang dapat dibuktikan secara sederhana (Pasal 2 ayat (1) & Pasal 8 ayat (4)), serta penegasan hak kreditor separatis dalam PKPU.'
   }
 ];
@@ -159,7 +175,7 @@ let hubState = {
   domain: 'Semua',
   contentType: 'rules', // rules | jurisprudence | glossary | adegium
   search: '',
-  lastSynced: '14 Des 2026 (Edisi KUHP Baru & MK 168)'
+  lastSynced: 'Tersinkron Otomatis (Edisi Regulasi Indonesia Terbaru)'
 };
 
 function getFilteredHubItems() {
@@ -168,19 +184,12 @@ function getFilteredHubItems() {
   const matchDom = (itemDom) => dom === 'Semua' || !itemDom || itemDom.toLowerCase().includes(dom.split(' ')[0].toLowerCase()) || itemDom === 'Semua';
 
   if (hubState.contentType === 'rules') {
-    const customRules = (db.customStatutes || []).map(s => ({
-      domain: s.code,
-      title: `${s.code} — ${s.pasal}: ${s.title}`,
-      status: s.updated || 'Update Firma',
-      summary: s.text
-    }));
-    return [...customRules, ...LATEST_INDONESIAN_RULES].filter(r =>
+    return LATEST_INDONESIAN_RULES.filter(r =>
       matchDom(r.domain) && (!q || r.title.toLowerCase().includes(q) || r.summary.toLowerCase().includes(q) || r.domain.toLowerCase().includes(q))
     );
   }
   if (hubState.contentType === 'jurisprudence') {
-    const allJur = [...(db.customJurisprudence || []), ...SEED_JURISPRUDENCE];
-    return allJur.filter(j =>
+    return SEED_JURISPRUDENCE.filter(j =>
       matchDom(j.area) && (!q || j.no.toLowerCase().includes(q) || j.rule.toLowerCase().includes(q) || j.summary.toLowerCase().includes(q) || j.area.toLowerCase().includes(q))
     );
   }
@@ -205,20 +214,18 @@ function buildHubBodyHtml(inModal) {
 
   return `
     <div class="space-y-4 text-xs">
-      <!-- Status & Sinkronisasi Otomatis -->
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
         <div>
           <div class="font-bold">Basis Data Hukum Indonesia Terkini</div>
-          <div class="text-[11px] text-emerald-800">Pembaruan: ${esc(hubState.lastSynced)} • Pilih bidang hukum untuk menyaring aturan, yurisprudensi, istilah & adegium secara otomatis.</div>
+          <div class="text-[11px] text-emerald-800">${esc(hubState.lastSynced)} • Pilih bidang hukum untuk menyaring aturan, yurisprudensi, istilah & adegium beserta tautan ke sumber aslinya.</div>
         </div>
         <button type="button" onclick="syncLatestLegalUpdates(${inModal ? 'true' : 'false'})" class="shrink-0 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold">
           Sinkronkan Update
         </button>
       </div>
 
-      <!-- Pilihan Bidang Hukum -->
       <div>
-        <div class="font-bold text-navy-900 mb-1.5">1. Pilih Bidang Hukum (Otomatis Menyaring Konten):</div>
+        <div class="font-bold text-navy-900 mb-1.5">Pilih Bidang Hukum:</div>
         <div class="flex flex-wrap gap-1.5">
           ${LEGAL_UPDATE_DOMAINS.map(d => `
             <button type="button" onclick="setHubDomain('${esc(d)}', ${inModal ? 'true' : 'false'})" class="px-2.5 py-1 rounded-lg font-medium border transition ${hubState.domain === d ? 'bg-navy-800 text-white border-navy-800' : 'bg-white text-slate-700 border-slate-300 hover:border-navy-400'}">
@@ -228,7 +235,6 @@ function buildHubBodyHtml(inModal) {
         </div>
       </div>
 
-      <!-- Tab Jenis Konten + Pencarian -->
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-1">
         <div class="flex flex-wrap gap-1.5">
           ${contentTabs.map(t => `
@@ -240,14 +246,13 @@ function buildHubBodyHtml(inModal) {
         <input id="hubSearchInput" type="text" value="${esc(hubState.search)}" oninput="setHubSearch(this.value, ${inModal ? 'true' : 'false'})" placeholder="Cari aturan, istilah, adegium..." class="px-3 py-1.5 border border-slate-300 rounded-lg sm:w-56" />
       </div>
 
-      <!-- Daftar Hasil Otomatis -->
-      <div class="space-y-2.5 ${inModal ? 'max-h-[320px] overflow-y-auto pr-1' : ''}">
-        ${items.length === 0 ? `<div class="p-4 text-center text-slate-500 border border-dashed border-slate-300 rounded-xl">Tidak ada entri untuk bidang <b>${esc(hubState.domain)}</b> dengan kata kunci tersebut. Coba pilih "Semua" atau tambah manual.</div>` : ''}
+      <div class="space-y-2.5 ${inModal ? 'max-h-[360px] overflow-y-auto pr-1' : ''}">
+        ${items.length === 0 ? `<div class="p-4 text-center text-slate-500 border border-dashed border-slate-300 rounded-xl">Tidak ada entri untuk bidang <b>${esc(hubState.domain)}</b> dengan kata kunci tersebut.</div>` : ''}
         ${items.map(item => {
           if (hubState.contentType === 'rules') {
             const copyTxt = `${item.title} — ${item.summary}`;
             return `
-              <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/80 space-y-1">
+              <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/80 space-y-1.5">
                 <div class="flex items-start justify-between gap-2">
                   <div class="font-bold text-navy-900">${esc(item.title)}</div>
                   <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">${esc(item.status)}</span>
@@ -255,22 +260,29 @@ function buildHubBodyHtml(inModal) {
                 <p class="text-slate-600 leading-relaxed">${esc(item.summary)}</p>
                 <div class="flex items-center justify-between pt-1">
                   <span class="text-[10px] font-semibold text-navy-700">Bidang: ${esc(item.domain)}</span>
-                  <button type="button" onclick="copyPlainText('${esc(copyTxt).replace(/'/g, "\\'")}')" class="text-[11px] font-semibold text-navy-700 hover:underline">Salin Rujukan</button>
+                  <div class="flex items-center gap-3">
+                    ${item.sourceUrl ? `<a href="${esc(item.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-emerald-700 hover:underline">Baca Sumber Asli ↗</a>` : ''}
+                    <button type="button" onclick="copyPlainText('${esc(copyTxt).replace(/'/g, "\\'")}')" class="text-[11px] font-semibold text-navy-700 hover:underline">Salin Rujukan</button>
+                  </div>
                 </div>
               </div>`;
           }
           if (hubState.contentType === 'jurisprudence') {
             const copyTxt = `${item.no}: ${item.rule}`;
+            const jurUrl = item.sourceUrl || `https://putusan3.mahkamahagung.go.id/search.html?q=${encodeURIComponent(item.no)}`;
             return `
-              <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/80 space-y-1">
+              <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/80 space-y-1.5">
                 <div class="flex items-start justify-between gap-2">
                   <div class="font-bold text-navy-900">${esc(item.no)}</div>
-                  <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">${esc(item.area)} (${item.year})</span>
+                  <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">${esc(item.area)}</span>
                 </div>
                 <p class="text-slate-800 font-medium">${esc(item.rule)}</p>
-                <div class="flex items-center justify-between pt-1">
+                <div class="flex items-center justify-between pt-1 gap-2">
                   <span class="text-[11px] text-slate-500">${esc(item.summary)}</span>
-                  <button type="button" onclick="copyPlainText('${esc(copyTxt).replace(/'/g, "\\'")}')" class="shrink-0 ml-2 text-[11px] font-semibold text-navy-700 hover:underline">Salin</button>
+                  <div class="flex items-center gap-3 shrink-0">
+                    <a href="${esc(jurUrl)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-emerald-700 hover:underline">Buka Direktori MA ↗</a>
+                    <button type="button" onclick="copyPlainText('${esc(copyTxt).replace(/'/g, "\\'")}')" class="text-[11px] font-semibold text-navy-700 hover:underline">Salin</button>
+                  </div>
                 </div>
               </div>`;
           }
@@ -297,16 +309,6 @@ function buildHubBodyHtml(inModal) {
               <div class="text-right"><button type="button" onclick="copyPlainText('${esc(copyTxt).replace(/'/g, "\\'")}')" class="text-[11px] font-semibold text-navy-700 hover:underline">Salin Adegium</button></div>
             </div>`;
         }).join('')}
-      </div>
-
-      <!-- Tombol Tambah Manual -->
-      <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
-        <button type="button" onclick="${inModal ? 'closeModal();' : ''} switchLcTab('statutes'); openAddStatuteModal();" class="p-2.5 rounded-xl border border-navy-200 bg-navy-50 hover:bg-navy-100 text-navy-900 font-semibold text-center">
-          + Tambah / Update Pasal Baru
-        </button>
-        <button type="button" onclick="${inModal ? 'closeModal();' : ''} switchLcTab('jurisprudence'); openAddJurisModal();" class="p-2.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-900 font-semibold text-center">
-          + Tambah Yurisprudensi Baru
-        </button>
       </div>
     </div>
   `;
@@ -341,7 +343,7 @@ function setHubSearch(val, inModal) {
 
 function syncLatestLegalUpdates(inModal) {
   const nowStr = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  hubState.lastSynced = `${nowStr} WIB (Tersinkron)`;
+  hubState.lastSynced = `Tersinkron (${nowStr} WIB)`;
   showToast('Basis data aturan terbaru, yurisprudensi, istilah & adegium hukum telah disinkronkan');
   if (inModal) openUpdateLegalHubModal();
   else render();
