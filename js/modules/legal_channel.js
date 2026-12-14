@@ -263,7 +263,8 @@ function renderLegalChannel() {
             { id: 'pleidoi', label: 'Pleidoi Advanced', icon: 'shield-alert' },
             { id: 'waris', label: 'Kalkulator Waris KHI', icon: 'calculator' },
             { id: 'statutes', label: `Perpustakaan Pasal (${totalStatutes.toLocaleString('id-ID')})`, icon: 'book-open' },
-            { id: 'jurisprudence', label: `Perpustakaan Yurisprudensi (${totalJuris})`, icon: 'landmark' }
+            { id: 'jurisprudence', label: `Perpustakaan Yurisprudensi (${totalJuris})`, icon: 'landmark' },
+            { id: 'update_hub', label: 'Aturan Update, Istilah & Adegium', icon: 'sparkles' }
           ].map(t => `
             <button type="button" onclick="switchLcTab('${t.id}')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition ${lcSubTab === t.id ? 'bg-white text-navy-900 shadow-sm' : 'bg-white/10 text-slate-200 hover:bg-white/20'}">
               <i data-lucide="${t.icon}" class="w-3.5 h-3.5"></i> ${t.label}
@@ -279,6 +280,7 @@ function renderLegalChannel() {
         ${lcSubTab === 'waris' ? renderLcWarisKhi() : ''}
         ${lcSubTab === 'statutes' ? renderLcStatutes() : ''}
         ${lcSubTab === 'jurisprudence' ? renderLcJurisprudence() : ''}
+        ${lcSubTab === 'update_hub' ? `<div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">${buildHubBodyHtml(false)}</div>` : ''}
       </div>
     </div>
   `;
@@ -903,27 +905,7 @@ function openAddJurisModal() {
   });
 }
 
-function openUpdateLegalHubModal() {
-  openModal('Pusat Pembaruan Kanal Hukum', `
-    <div class="space-y-3 text-xs">
-      <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
-        <b>Status Pembaruan Basis Data Hukum:</b><br>
-        • KUHP Baru (UU No. 1 Tahun 2023) — Efektif 2026<br>
-        • UU ITE Perubahan Kedua (UU No. 1 Tahun 2024)<br>
-        • Putusan MK No. 168/PUU-XXI/2023 (Ketenagakerjaan)<br>
-        • Kompilasi Hukum Islam (KHI) & Yurisprudensi Perdata/Keluarga
-      </div>
-      <div class="grid grid-cols-2 gap-2.5 pt-1">
-        <button type="button" onclick="closeModal(); switchLcTab('statutes'); openAddStatuteModal();" class="p-3 rounded-xl border border-navy-200 bg-navy-50 hover:bg-navy-100 text-navy-900 font-semibold text-left">
-          + Tambah / Update Pasal Baru
-        </button>
-        <button type="button" onclick="closeModal(); switchLcTab('jurisprudence'); openAddJurisModal();" class="p-3 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-900 font-semibold text-left">
-          + Tambah Yurisprudensi Baru
-        </button>
-      </div>
-    </div>
-  `);
-}
+// openUpdateLegalHubModal() disediakan oleh js/modules/legal_hub_updates.js
 
 function downloadTextAsWord(elId, filenameBase) {
   const el = document.getElementById(elId);
