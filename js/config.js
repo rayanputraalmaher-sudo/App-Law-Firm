@@ -7,11 +7,11 @@ const STORAGE_KEY = 'ack_partners_db_v2';
 const SHEET_URL_KEY = 'ack_partners_sheet_url_v1';
 
 const DEFAULT_ROLE_PERMISSIONS = {
-  managing_partner: { label: 'Managing Partner', tabs: ['dashboard','matters','clients','legal_analysis','schedule','time','billing','team','accounts'], canEdit: true, canDelete: true, canBilling: true, canManageAccounts: true },
-  admin:            { label: 'Administrator',    tabs: ['dashboard','matters','clients','legal_analysis','schedule','time','billing','team','accounts'], canEdit: true, canDelete: true, canBilling: true, canManageAccounts: true },
-  partner:          { label: 'Partner',          tabs: ['dashboard','matters','clients','legal_analysis','schedule','time','billing','team'],           canEdit: true, canDelete: false, canBilling: true, canManageAccounts: false },
-  senior_associate: { label: 'Senior Associate', tabs: ['dashboard','matters','clients','legal_analysis','schedule','time','team'],                     canEdit: true, canDelete: false, canBilling: false, canManageAccounts: false },
-  associate:        { label: 'Associate',        tabs: ['dashboard','matters','clients','legal_analysis','schedule','time','team'],                     canEdit: true, canDelete: false, canBilling: false, canManageAccounts: false },
+  managing_partner: { label: 'Managing Partner', tabs: ['dashboard','matters','clients','legal_analysis','legal_channel','schedule','time','billing','team','accounts'], canEdit: true, canDelete: true, canBilling: true, canManageAccounts: true },
+  admin:            { label: 'Administrator',    tabs: ['dashboard','matters','clients','legal_analysis','legal_channel','schedule','time','billing','team','accounts'], canEdit: true, canDelete: true, canBilling: true, canManageAccounts: true },
+  partner:          { label: 'Partner',          tabs: ['dashboard','matters','clients','legal_analysis','legal_channel','schedule','time','billing','team'],           canEdit: true, canDelete: false, canBilling: true, canManageAccounts: false },
+  senior_associate: { label: 'Senior Associate', tabs: ['dashboard','matters','clients','legal_analysis','legal_channel','schedule','time','team'],                     canEdit: true, canDelete: false, canBilling: false, canManageAccounts: false },
+  associate:        { label: 'Associate',        tabs: ['dashboard','matters','clients','legal_analysis','legal_channel','schedule','time','team'],                     canEdit: true, canDelete: false, canBilling: false, canManageAccounts: false },
   paralegal:        { label: 'Paralegal',        tabs: ['dashboard','matters','schedule','time','team'],                               canEdit: false, canDelete: false, canBilling: false, canManageAccounts: false },
   finance:          { label: 'Finance & Billing',tabs: ['dashboard','matters','clients','time','billing'],                           canEdit: true, canDelete: false, canBilling: true, canManageAccounts: false }
 };
@@ -21,6 +21,7 @@ const ALL_TABS_LIST = [
   { id: 'matters', label: 'Perkara' },
   { id: 'clients', label: 'Klien' },
   { id: 'legal_analysis', label: 'Analisis & Somasi' },
+  { id: 'legal_channel', label: 'Kanal Hukum' },
   { id: 'schedule', label: 'Sidang & Tugas' },
   { id: 'time', label: 'Time & Biaya' },
   { id: 'billing', label: 'Invoice' },
@@ -34,6 +35,7 @@ const TAB_META = {
   matters: ['Perkara & Proyek Hukum', 'Kelola perkara litigasi, korporasi, PHI, arbitrase BANI, dan HKI'],
   clients: ['Klien & Cek Konflik Kepentingan', 'Direktori klien korporasi/perorangan serta skrining konflik wajib'],
   legal_analysis: ['Analisis Hukum & Pembuat Somasi', 'Analisis sumber hukum terkini, yurisprudensi MA, argumentasi hukum otomatis, dan draf somasi siap edit & unduh'],
+  legal_channel: ['Kanal Hukum — ACK Legal Suite', '137 Generator Dokumen (15 Kategori Praktik), Pleidoi Advanced, Kalkulator Waris KHI, Perpustakaan Pasal & Yurisprudensi'],
   schedule: ['Jadwal Sidang, Tenggat & Tugas', 'Kalender persidangan pengadilan, tenggat statutori, dan penugasan tim'],
   time: ['Time Tracking & Pengeluaran', 'Pencatatan jam kerja advokat (billable/non-billable) dan biaya perkara'],
   billing: ['Invoice & Pembayaran', 'Penerbitan tagihan PPN 11% / PPh 23 serta pelacakan piutang klien'],
@@ -47,6 +49,7 @@ const APP_MENUS = [
   { id: 'matters',   label: 'Perkara & Proyek',     icon: 'briefcase' },
   { id: 'clients',   label: 'Klien & Cek Konflik',  icon: 'building-2' },
   { id: 'legal_analysis', label: 'Analisis Hukum & Somasi', icon: 'scale' },
+  { id: 'legal_channel',  label: 'Kanal Hukum',       icon: 'book-marked' },
   { id: 'schedule',  label: 'Sidang & Tugas',       icon: 'calendar-clock' },
   { id: 'time',      label: 'Time & Expenses',      icon: 'clock' },
   { id: 'billing',   label: 'Invoice & Pembayaran', icon: 'receipt' },
