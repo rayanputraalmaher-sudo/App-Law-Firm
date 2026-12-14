@@ -68,6 +68,7 @@ function render() {
   if (currentTab === 'legal_channel') {
     if (typeof lcSubTab !== 'undefined' && lcSubTab === 'pleidoi' && typeof buildPleidoiDraft === 'function') buildPleidoiDraft();
     if (typeof lcSubTab !== 'undefined' && lcSubTab === 'waris' && typeof calculateWarisKhi === 'function') calculateWarisKhi();
+    if (typeof lcSubTab !== 'undefined' && lcSubTab === 'severance' && typeof calculateSeverance === 'function') calculateSeverance();
   }
 }
 
