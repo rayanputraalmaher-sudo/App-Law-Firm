@@ -180,40 +180,172 @@ function openAddClientModal() {
   });
 }
 
+function normalizePartyTokens(str) {
+  const stop = new Set(['pt', 'cv', 'tbk', 'ud', 'fa', 'yayasan', 'koperasi', 'bapak', 'ibu', 'sdr', 'sdri', 'dan', 'atau', 'the', 'inc', 'ltd', 'corp']);
+  return String(str || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter(w => w.length >= 3 && !stop.has(w));
+}
+
+function evaluateConflictAuto(clientId, opposingParty, relatedParties) {
+  const queryText = `${opposingParty || ''} ${relatedParties || ''}`.trim();
+  if (!queryText) {
+    return {
+      result: 'clear',
+      reason: 'Masukkan nama Pihak Lawan untuk menjalankan skrining otomatis.',
+      notes: ''
+    };
+  }
+  const qLower = queryText.toLowerCase();
+  const qTokens = normalizePartyTokens(queryText);
+  const blockedHits = [];
+  const potentialHits = [];
+
+  const matchParty = (targetStr) => {
+    const tLower = String(targetStr || '').toLowerCase().trim();
+    if (!tLower) return false;
+    if (qLower.length >= 4 && (tLower.includes(qLower) || qLower.includes(tLower))) return true;
+    const tTokens = normalizePartyTokens(tLower);
+    const common = qTokens.filter(t => tTokens.includes(t));
+    return common.length >= 2 || (qTokens.length === 1 && tTokens.length === 1 && common.length === 1);
+  };
+
+  (db.clients || []).forEach(c => {
+    if (Number(c.id) === Number(clientId)) return;
+    if (matchParty(c.name)) {
+      if (c.status === 'active') blockedHits.push(`Klien Aktif: ${c.name} (${c.code})`);
+      else potentialHits.push(`Klien Non-Aktif/Prospek: ${c.name} (${c.code})`);
+    }
+  });
+
+  (db.matters || []).forEach(m => {
+    if (Number(m.clientId) === Number(clientId)) return;
+    if (matchParty(m.title) || matchParty(m.description)) {
+      potentialHits.push(`Perkara ${m.number}: ${m.title}`);
+    }
+  });
+
+  (db.conflicts || []).forEach(cf => {
+    if (matchParty(cf.opposingParty) || matchParty(cf.relatedParties)) {
+      if (cf.result === 'blocked') blockedHits.push(`Riwayat Blocked (${cf.date}): ${cf.opposingParty}`);
+      else if (cf.result === 'potential_conflict') potentialHits.push(`Riwayat Potential Conflict (${cf.date}): ${cf.opposingParty}`);
+    }
+  });
+
+  if (blockedHits.length > 0) {
+    return {
+      result: 'blocked',
+      reason: `Konflik langsung terdeteksi dengan ${blockedHits.join('; ')}.`,
+      notes: `[Auto-Check: BLOCKED] Terdeteksi benturan kepentingan langsung dengan ${blockedHits.join('; ')}.`
+    };
+  }
+  if (potentialHits.length > 0) {
+    return {
+      result: 'potential_conflict',
+      reason: `Potensi konflik ditemukan pada ${potentialHits.join('; ')}. Perlu review Partner.`,
+      notes: `[Auto-Check: POTENTIAL CONFLICT] Ditemukan keterkaitan pada ${potentialHits.join('; ')}.`
+    };
+  }
+  return {
+    result: 'clear',
+    reason: 'Tidak ditemukan kecocokan pada direktori klien aktif/lama, perkara, maupun riwayat konflik.',
+    notes: `[Auto-Check: CLEAR] Tidak ada benturan kepentingan dengan "${opposingParty}" pada database firma.`
+  };
+}
+
 function openAddConflictModal() {
-  openModal('Skrining Konflik Kepentingan', `
+  openModal('Skrining Konflik Kepentingan (Otomatis)', `
     <form id="addConflictForm" class="space-y-3">
       <div><label class="block text-xs font-medium mb-1">Klien</label>
-        <select name="clientId" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+        <select id="cfClientId" name="clientId" class="w-full border border-slate-300 rounded-lg px-3 py-2">
           ${db.clients.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}
         </select>
       </div>
-      <div><label class="block text-xs font-medium mb-1">Pihak Lawan</label><input name="opposingParty" required class="w-full border border-slate-300 rounded-lg px-3 py-2" /></div>
-      <div><label class="block text-xs font-medium mb-1">Hasil Pemeriksaan</label>
-        <select name="result" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+      <div>
+        <label class="block text-xs font-medium mb-1">Pihak Lawan</label>
+        <input id="cfOpposingParty" name="opposingParty" required placeholder="Contoh: PT Batu Bara Prima" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+      </div>
+      <div>
+        <label class="block text-xs font-medium mb-1">Pihak Terkait / Afiliasi (Opsional)</label>
+        <input id="cfRelatedParties" name="relatedParties" placeholder="Pemegang saham, direksi, atau anak perusahaan" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+      </div>
+      <div id="cfAutoBox" class="p-3 rounded-lg border border-slate-200 bg-slate-50 text-xs space-y-1">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-semibold text-slate-700">Penilaian Otomatis Sistem</span>
+          <span id="cfAutoBadge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 text-slate-700">Menunggu Input</span>
+        </div>
+        <p id="cfAutoReason" class="text-slate-600 leading-relaxed">Ketik nama Pihak Lawan untuk mengecek benturan terhadap seluruh klien, perkara, dan riwayat konflik firma.</p>
+      </div>
+      <div><label class="block text-xs font-medium mb-1">Hasil Pemeriksaan (Otomatis / Dapat Disesuaikan)</label>
+        <select id="cfResult" name="result" class="w-full border border-slate-300 rounded-lg px-3 py-2">
           <option value="clear">Clear (Bebas Konflik)</option>
           <option value="potential_conflict">Potential Conflict</option>
           <option value="blocked">Blocked</option>
         </select>
       </div>
-      <div><label class="block text-xs font-medium mb-1">Catatan</label><textarea name="notes" rows="2" class="w-full border border-slate-300 rounded-lg px-3 py-2"></textarea></div>
+      <div><label class="block text-xs font-medium mb-1">Catatan</label><textarea id="cfNotes" name="notes" rows="2" class="w-full border border-slate-300 rounded-lg px-3 py-2"></textarea></div>
       <div class="flex justify-end gap-2 pt-2">
         <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-300">Batal</button>
         <button type="submit" class="px-4 py-2 rounded-lg bg-navy-700 text-white font-medium">Simpan Hasil Cek</button>
       </div>
     </form>
   `);
+
+  const runAutoCheck = () => {
+    const cid = document.getElementById('cfClientId').value;
+    const opp = document.getElementById('cfOpposingParty').value;
+    const rel = document.getElementById('cfRelatedParties').value;
+    const res = evaluateConflictAuto(cid, opp, rel);
+    const box = document.getElementById('cfAutoBox');
+    const badge = document.getElementById('cfAutoBadge');
+    const reason = document.getElementById('cfAutoReason');
+    const sel = document.getElementById('cfResult');
+    const notesEl = document.getElementById('cfNotes');
+
+    reason.textContent = res.reason;
+    if (!opp.trim() && !rel.trim()) {
+      box.className = 'p-3 rounded-lg border border-slate-200 bg-slate-50 text-xs space-y-1';
+      badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 text-slate-700';
+      badge.textContent = 'Menunggu Input';
+      return;
+    }
+    sel.value = res.result;
+    notesEl.value = res.notes;
+    if (res.result === 'blocked') {
+      box.className = 'p-3 rounded-lg border border-rose-200 bg-rose-50 text-xs space-y-1';
+      badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-600 text-white';
+      badge.textContent = 'BLOCKED';
+    } else if (res.result === 'potential_conflict') {
+      box.className = 'p-3 rounded-lg border border-amber-200 bg-amber-50 text-xs space-y-1';
+      badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500 text-white';
+      badge.textContent = 'POTENTIAL CONFLICT';
+    } else {
+      box.className = 'p-3 rounded-lg border border-emerald-200 bg-emerald-50 text-xs space-y-1';
+      badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-600 text-white';
+      badge.textContent = 'CLEAR';
+    }
+  };
+
+  ['cfClientId', 'cfOpposingParty', 'cfRelatedParties'].forEach(id => {
+    document.getElementById(id).addEventListener('input', runAutoCheck);
+    document.getElementById(id).addEventListener('change', runAutoCheck);
+  });
+
   document.getElementById('addConflictForm').addEventListener('submit', e => {
     e.preventDefault();
     const fd = new FormData(e.target);
     const nextId = Math.max(0, ...db.conflicts.map(c => c.id)) + 1;
+    const today = new Date().toISOString().slice(0, 10);
+    const user = typeof getAuthUser === 'function' ? getAuthUser() : null;
     db.conflicts.push({
       id: nextId,
       clientId: Number(fd.get('clientId')),
       opposingParty: fd.get('opposingParty'),
-      relatedParties: '-',
-      checkedById: 1,
-      date: '2026-12-10',
+      relatedParties: (fd.get('relatedParties') || '-').trim() || '-',
+      checkedById: user ? user.id : 1,
+      date: today,
       result: fd.get('result'),
       notes: fd.get('notes') || 'Terverifikasi.'
     });
