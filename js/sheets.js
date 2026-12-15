@@ -211,24 +211,41 @@ function doPost(e) {
       }
     }
 
+    function toggleSheetGuidePanel() {
+      const panel = document.getElementById('sheetGuidePanel');
+      const btn = document.getElementById('toggleSheetGuideBtn');
+      if (!panel) return;
+      const isHidden = panel.classList.toggle('hidden');
+      if (btn) {
+        btn.textContent = isHidden ? 'Tampilkan Panduan & Kode Apps Script' : 'Sembunyikan Panduan & Kode Apps Script';
+      }
+    }
+
     function openSheetConfigModal() {
-      openModal('Hubungkan Google Sheet Live (Apps Script)', `
+      openModal('Hubungkan Google Sheet Live', `
         <form id="sheetConfigForm" class="space-y-3">
-          <div class="p-3 bg-sky-50 border border-sky-200 rounded-lg text-xs text-sky-900 space-y-1">
-            <div class="font-semibold">Cara Menghubungkan:</div>
-            <div>1. Buka Google Sheet ACK &amp; Partners → <b>Extensions &gt; Apps Script</b>, tempel kode di bawah, lalu <b>Deploy &gt; Web app</b> (akses: <i>Anyone</i>).</div>
-            <div>2. Tempel URL Web App (<code>.../exec</code>) ke kolom di bawah lalu klik <b>Simpan &amp; Sync</b>.</div>
-          </div>
           <div>
             <label class="block text-xs font-medium mb-1">Google Apps Script Web App URL</label>
             <input name="sheetUrl" type="url" value="${esc(getSheetUrl())}" placeholder="https://script.google.com/macros/s/.../exec" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono" />
           </div>
           <div>
-            <div class="flex items-center justify-between mb-1">
-              <label class="text-xs font-medium">Kode Google Apps Script (Siap Tempel)</label>
-              <button type="button" onclick="copyAppsScript()" class="text-xs text-navy-700 font-semibold hover:underline">Salin Kode</button>
+            <button type="button" id="toggleSheetGuideBtn" onclick="toggleSheetGuidePanel()" class="text-[11px] text-slate-500 hover:text-navy-700 font-medium underline">
+              Tampilkan Panduan &amp; Kode Apps Script
+            </button>
+          </div>
+          <div id="sheetGuidePanel" class="hidden space-y-3 pt-1">
+            <div class="p-3 bg-sky-50 border border-sky-200 rounded-lg text-xs text-sky-900 space-y-1">
+              <div class="font-semibold">Cara Menghubungkan:</div>
+              <div>1. Buka Google Sheet ACK &amp; Partners → <b>Extensions &gt; Apps Script</b>, tempel kode di bawah, lalu <b>Deploy &gt; Web app</b> (akses: <i>Anyone</i>).</div>
+              <div>2. Tempel URL Web App (<code>.../exec</code>) ke kolom di atas lalu klik <b>Simpan &amp; Sync</b>.</div>
             </div>
-            <textarea id="appsScriptPreview" readonly rows="6" class="w-full border border-slate-200 bg-slate-50 rounded-lg p-2.5 text-[11px] font-mono text-slate-700">${esc(APPS_SCRIPT_CODE)}</textarea>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-medium">Kode Google Apps Script (Siap Tempel)</label>
+                <button type="button" onclick="copyAppsScript()" class="text-xs text-navy-700 font-semibold hover:underline">Salin Kode</button>
+              </div>
+              <textarea id="appsScriptPreview" readonly rows="6" class="w-full border border-slate-200 bg-slate-50 rounded-lg p-2.5 text-[11px] font-mono text-slate-700">${esc(APPS_SCRIPT_CODE)}</textarea>
+            </div>
           </div>
           <div class="flex flex-wrap justify-between gap-2 pt-2">
             <button type="button" id="disconnectSheetBtn" class="px-3 py-2 rounded-lg border border-rose-200 text-rose-700 text-xs font-medium">Putuskan Koneksi</button>
