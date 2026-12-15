@@ -124,6 +124,11 @@ function ensureUsersAndRoles(data) {
         data.rolePermissions[r].tabs.push('legal_channel');
       }
     });
+    ['managing_partner', 'admin', 'partner', 'senior_associate', 'associate', 'paralegal', 'finance'].forEach(r => {
+      if (data.rolePermissions[r] && Array.isArray(data.rolePermissions[r].tabs) && !data.rolePermissions[r].tabs.includes('digital_archive')) {
+        data.rolePermissions[r].tabs.push('digital_archive');
+      }
+    });
   }
   if (!Array.isArray(data.legalAnalyses)) data.legalAnalyses = [];
   if (!Array.isArray(data.customStatutes)) data.customStatutes = [];

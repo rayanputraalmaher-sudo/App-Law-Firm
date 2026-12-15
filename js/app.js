@@ -5,6 +5,7 @@ const MODULE_RENDERERS = {
   dashboard: renderDashboard,
   matters:   renderMatters,
   clients:   renderClients,
+  digital_archive: renderDigitalArchive,
   legal_analysis: renderLegalAnalysis,
   legal_channel:  renderLegalChannel,
   schedule:  renderSchedule,

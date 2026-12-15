@@ -7,19 +7,20 @@ const STORAGE_KEY = 'ack_partners_db_v2';
 const SHEET_URL_KEY = 'ack_partners_sheet_url_v1';
 
 const DEFAULT_ROLE_PERMISSIONS = {
-  managing_partner: { label: 'Managing Partner', tabs: ['dashboard','matters','clients','legal_analysis','legal_channel','schedule','time','billing','team','accounts'], canEdit: true, canDelete: true, canBilling: true, canManageAccounts: true },
-  admin:            { label: 'Administrator',    tabs: ['dashboard','matters','clients','legal_analysis','legal_channel','schedule','time','billing','team','accounts'], canEdit: true, canDelete: true, canBilling: true, canManageAccounts: true },
-  partner:          { label: 'Partner',          tabs: ['dashboard','matters','clients','legal_analysis','legal_channel','schedule','time','billing','team'],           canEdit: true, canDelete: false, canBilling: true, canManageAccounts: false },
-  senior_associate: { label: 'Senior Associate', tabs: ['dashboard','matters','clients','legal_analysis','legal_channel','schedule','time','team'],                     canEdit: true, canDelete: false, canBilling: false, canManageAccounts: false },
-  associate:        { label: 'Associate',        tabs: ['dashboard','matters','clients','legal_analysis','legal_channel','schedule','time','team'],                     canEdit: true, canDelete: false, canBilling: false, canManageAccounts: false },
-  paralegal:        { label: 'Paralegal',        tabs: ['dashboard','matters','schedule','time','team'],                               canEdit: false, canDelete: false, canBilling: false, canManageAccounts: false },
-  finance:          { label: 'Finance & Billing',tabs: ['dashboard','matters','clients','time','billing'],                           canEdit: true, canDelete: false, canBilling: true, canManageAccounts: false }
+  managing_partner: { label: 'Managing Partner', tabs: ['dashboard','matters','clients','digital_archive','legal_analysis','legal_channel','schedule','time','billing','team','accounts'], canEdit: true, canDelete: true, canBilling: true, canManageAccounts: true },
+  admin:            { label: 'Administrator',    tabs: ['dashboard','matters','clients','digital_archive','legal_analysis','legal_channel','schedule','time','billing','team','accounts'], canEdit: true, canDelete: true, canBilling: true, canManageAccounts: true },
+  partner:          { label: 'Partner',          tabs: ['dashboard','matters','clients','digital_archive','legal_analysis','legal_channel','schedule','time','billing','team'],           canEdit: true, canDelete: false, canBilling: true, canManageAccounts: false },
+  senior_associate: { label: 'Senior Associate', tabs: ['dashboard','matters','clients','digital_archive','legal_analysis','legal_channel','schedule','time','team'],                     canEdit: true, canDelete: false, canBilling: false, canManageAccounts: false },
+  associate:        { label: 'Associate',        tabs: ['dashboard','matters','clients','digital_archive','legal_analysis','legal_channel','schedule','time','team'],                     canEdit: true, canDelete: false, canBilling: false, canManageAccounts: false },
+  paralegal:        { label: 'Paralegal',        tabs: ['dashboard','matters','digital_archive','schedule','time','team'],                               canEdit: false, canDelete: false, canBilling: false, canManageAccounts: false },
+  finance:          { label: 'Finance & Billing',tabs: ['dashboard','matters','clients','digital_archive','time','billing'],                           canEdit: true, canDelete: false, canBilling: true, canManageAccounts: false }
 };
 
 const ALL_TABS_LIST = [
   { id: 'dashboard', label: 'Dashboard' },
   { id: 'matters', label: 'Perkara' },
   { id: 'clients', label: 'Klien' },
+  { id: 'digital_archive', label: 'Arsip Digital' },
   { id: 'legal_analysis', label: 'Analisis & Somasi' },
   { id: 'legal_channel', label: 'Kanal Hukum' },
   { id: 'schedule', label: 'Sidang & Tugas' },
@@ -34,6 +35,7 @@ const TAB_META = {
   dashboard: ['Dashboard Eksekutif', 'Ringkasan operasional, perkara aktif, jadwal sidang, dan arus kas firma hukum'],
   matters: ['Perkara & Proyek Hukum', 'Kelola perkara litigasi, korporasi, PHI, arbitrase BANI, dan HKI'],
   clients: ['Klien & Cek Konflik Kepentingan', 'Direktori klien korporasi/perorangan serta skrining konflik wajib'],
+  digital_archive: ['Arsip Digital Multi-Format', 'Penyimpanan terpadu PDF, Word, Excel, PPT, Foto/Scan, Audio, Video & Cloud untuk Manajemen, Advokat & Klien'],
   legal_analysis: ['Analisis Hukum & Pembuat Somasi', 'Analisis sumber hukum terkini, yurisprudensi MA, argumentasi hukum otomatis, dan draf somasi siap edit & unduh'],
   legal_channel: ['Kanal Hukum — ACK Legal Suite', 'Analisis Kasus Berbasis AI, Generator Surat Profesional, Sumber Hukum Terkait, Pleidoi Advanced, Kalkulator Waris KHI & Yurisprudensi'],
   schedule: ['Jadwal Sidang, Tenggat & Tugas', 'Kalender persidangan pengadilan, tenggat statutori, dan penugasan tim'],
@@ -48,6 +50,7 @@ const APP_MENUS = [
   { id: 'dashboard', label: 'Dashboard Eksekutif', icon: 'layout-dashboard' },
   { id: 'matters',   label: 'Perkara & Proyek',     icon: 'briefcase' },
   { id: 'clients',   label: 'Klien & Cek Konflik',  icon: 'building-2' },
+  { id: 'digital_archive', label: 'Arsip Digital',    icon: 'archive' },
   { id: 'legal_analysis', label: 'Analisis Hukum & Somasi', icon: 'scale' },
   { id: 'legal_channel',  label: 'Kanal Hukum',       icon: 'book-marked' },
   { id: 'schedule',  label: 'Sidang & Tugas',       icon: 'calendar-clock' },
