@@ -150,6 +150,8 @@ function syncFromInternalApp(targetDb) {
         date: d.date || '2026-12-10',
         fileMime: d.fileMime || '',
         fileSize: d.fileSize || 0,
+        category: d.category || '',
+        cloudUrl: d.cloudUrl || '',
         fileDataUrl: d.fileDataUrl || '',
         sharedToClient: d.sharedToClient !== undefined ? !!d.sharedToClient : d.confidentiality !== 'internal'
       }));

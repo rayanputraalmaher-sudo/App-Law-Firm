@@ -129,19 +129,41 @@ function renderPortal() {
           </button>
         </div>
         <div class="divide-y divide-slate-100">
-          ${docs.map(d => `
+          ${docs.map(d => {
+            const ext = String(d.fileName || '').split('.').pop().toUpperCase() || 'FILE';
+            const catLabels = {
+              akta_korporasi: 'Akta & Legalitas Korporasi',
+              surat_kuasa_kontrak: 'Surat Kuasa & Kontrak',
+              berkas_litigasi: 'Berkas Litigasi & Putusan',
+              alat_bukti_media: 'Alat Bukti, Foto & Rekaman',
+              somasi_korespondensi: 'Somasi & Korespondensi',
+              legal_opinion_ldd: 'Legal Opinion & LDD',
+              keuangan_pajak: 'Keuangan, Pajak & PNBP',
+              hki_pertanahan: 'Arsip HKI & Pertanahan',
+              surat_kuasa: 'Surat Kuasa & Kontrak',
+              gugatan_permohonan: 'Berkas Litigasi & Putusan',
+              legal_opinion: 'Legal Opinion & LDD',
+              kontrak_perjanjian: 'Surat Kuasa & Kontrak'
+            };
+            const catName = catLabels[d.category] || 'Arsip Perkara';
+            return `
             <div class="p-4 flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-3">
                 <div class="p-2 rounded-lg bg-navy-50 text-navy-700"><i data-lucide="file-text" class="w-5 h-5"></i></div>
                 <div>
-                  <div class="font-medium text-slate-900">${esc(d.title)}</div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-medium text-slate-900">${esc(d.title)}</span>
+                    <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 font-mono text-[10px] font-bold">${esc(ext)}</span>
+                    <span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-medium">${esc(catName)}</span>
+                  </div>
                   <div class="text-xs font-mono text-slate-500 flex flex-wrap items-center gap-1.5 mt-0.5">
                     <span>${esc(d.fileName)} · v${esc(d.version)} · ${esc(d.date || '2026-12-10')}</span>
-                    ${d.fileDataUrl ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-sans text-[10px] font-medium">Siap Unduh${d.fileSize ? ' · ' + formatFileSize(d.fileSize) : ''}</span>` : `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-sans text-[10px]">Metadata</span>`}
+                    ${d.fileDataUrl ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-sans text-[10px] font-medium">Siap Unduh${d.fileSize ? ' · ' + formatFileSize(d.fileSize) : ''}</span>` : (d.cloudUrl ? `<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 font-sans text-[10px] font-medium">Tersedia di Cloud</span>` : `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-sans text-[10px]">Metadata</span>`)}
                   </div>
                 </div>
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                ${d.cloudUrl ? `<a href="${esc(d.cloudUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-xs font-medium text-emerald-800"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> Buka Cloud</a>` : ''}
                 <button type="button" onclick="previewClientDoc(${d.id})" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-xs font-medium text-sky-800">
                   <i data-lucide="eye" class="w-3.5 h-3.5"></i> Lihat
                 </button>
@@ -150,7 +172,8 @@ function renderPortal() {
                 </button>
               </div>
             </div>
-          `).join('') || '<p class="p-6 text-sm text-slate-400">Belum ada dokumen yang dibagikan.</p>'}
+          `;
+          }).join('') || '<p class="p-6 text-sm text-slate-400">Belum ada dokumen yang dibagikan.</p>'}
         </div>
       </div>
     `;
