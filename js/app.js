@@ -39,7 +39,39 @@ function closeModal() {
 }
 
 
-function switchTab(tab) {
+let tabHistory = ['dashboard'];
+
+function updateBackButtonUI() {
+  const btn = document.getElementById('appBackBtn');
+  if (!btn) return;
+  const show = currentTab !== 'dashboard' || tabHistory.length > 1;
+  btn.classList.toggle('hidden', !show);
+}
+
+function goBackTab() {
+  const modal = document.getElementById('modalOverlay');
+  if (modal && !modal.classList.contains('hidden')) {
+    closeModal();
+    return;
+  }
+  if (tabHistory.length > 1) {
+    tabHistory.pop();
+    const prev = tabHistory[tabHistory.length - 1] || 'dashboard';
+    try { history.replaceState({ tab: prev }, '', '#' + prev); } catch (e) {}
+    switchTab(prev, true);
+  } else if (currentTab !== 'dashboard') {
+    tabHistory = ['dashboard'];
+    try { history.replaceState({ tab: 'dashboard' }, '', '#dashboard'); } catch (e) {}
+    switchTab('dashboard', true);
+  }
+}
+
+function switchTab(tab, fromHistory = false) {
+  if (!fromHistory && tab !== currentTab) {
+    tabHistory.push(tab);
+    if (tabHistory.length > 20) tabHistory.shift();
+    try { history.pushState({ tab }, '', '#' + tab); } catch (e) {}
+  }
   currentTab = tab;
   document.querySelectorAll('.nav-btn').forEach(btn => {
     const active = btn.dataset.tab === tab;
@@ -50,8 +82,27 @@ function switchTab(tab) {
   document.getElementById('pageTitle').textContent = t;
   document.getElementById('pageSubtitle').textContent = sub;
   document.getElementById('sidebar').classList.add('hidden');
+  updateBackButtonUI();
   render();
 }
+
+try { history.replaceState({ tab: 'dashboard' }, '', '#dashboard'); } catch (e) {}
+window.addEventListener('popstate', (e) => {
+  const modal = document.getElementById('modalOverlay');
+  if (modal && !modal.classList.contains('hidden')) {
+    closeModal();
+    try { history.pushState({ tab: currentTab }, '', '#' + currentTab); } catch (err) {}
+    return;
+  }
+  if (e.state && e.state.tab) {
+    if (tabHistory.length > 1) tabHistory.pop();
+    switchTab(e.state.tab, true);
+  } else if (currentTab !== 'dashboard') {
+    tabHistory = ['dashboard'];
+    switchTab('dashboard', true);
+    try { history.pushState({ tab: 'dashboard' }, '', '#dashboard'); } catch (err) {}
+  }
+});
 
 
 function render() {
