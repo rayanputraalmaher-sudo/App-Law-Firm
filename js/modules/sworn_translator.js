@@ -1,5 +1,5 @@
 // ============================================================================
-// MODUL TERJEMAHAN RESMI & SWORN DRAFT (js/modules/sworn_translator.js)
+// MODUL TRANSLATOR DOKUMEN (js/modules/sworn_translator.js)
 // Upload Word (.docx) & PDF (.pdf) berbahasa Indonesia -> Terjemahan ke bahasa
 // pilihan dengan susunan tetap dan KOP Surat (Header & Footer) tidak berubah.
 // ============================================================================
@@ -20,83 +20,12 @@ const LEGAL_TERM_GLOSSARY = {
     ['SURAT KUASA KHUSUS', 'SPECIAL POWER OF ATTORNEY'],
     ['SURAT PERJANJIAN KERJA SAMA', 'COOPERATION AGREEMENT'],
     ['PERJANJIAN KERJA SAMA', 'COOPERATION AGREEMENT'],
-    ['PERJANJIAN SEWA MENYEWA', 'LEASE AGREEMENT'],
-    ['SURAT PERINGATAN', 'WARNING LETTER'],
     ['SOMASI', 'LEGAL NOTICE / DEMAND LETTER'],
-    ['PENDAPAT HUKUM', 'LEGAL OPINION'],
-    ['BERITA ACARA', 'MINUTES OF MEETING / OFFICIAL REPORT'],
-    ['YANG BERTANDA TANGAN DI BAWAH INI', 'THE UNDERSIGNED'],
     ['PIHAK PERTAMA', 'FIRST PARTY'],
     ['PIHAK KEDUA', 'SECOND PARTY'],
-    ['PARA PIHAK', 'THE PARTIES'],
-    ['SELANJUTNYA DISEBUT', 'HEREINAFTER REFERRED TO AS'],
     ['PASAL', 'ARTICLE'],
-    ['AYAT', 'PARAGRAPH'],
-    ['MENIMBANG', 'WHEREAS'],
-    ['MENGINGAT', 'HAVING REGARD TO'],
-    ['MEMUTUSKAN', 'HEREBY DECIDES'],
     ['DENGAN HORMAT', 'DEAR SIR / MADAM'],
-    ['HORMAT KAMI', 'YOURS FAITHFULLY'],
-    ['KUASA HUKUM', 'LEGAL COUNSEL'],
-    ['ADVOKAT & KONSULTAN HUKUM', 'ADVOCATES & LEGAL CONSULTANTS'],
-    ['PENGADILAN NEGERI', 'DISTRICT COURT'],
-    ['MAHKAMAH AGUNG', 'SUPREME COURT'],
-    ['WANPRESTASI', 'BREACH OF CONTRACT'],
-    ['PERBUATAN MELAWAN HUKUM', 'UNLAWFUL ACT'],
-    ['GANTI RUGI', 'COMPENSATION / DAMAGES'],
-    ['PENGGUGAT', 'PLAINTIFF'],
-    ['TERGUGAT', 'DEFENDANT'],
-    ['PEMOHON', 'PETITIONER'],
-    ['TERMOHON', 'RESPONDENT'],
-    ['JAKSA PENUNTUT UMUM', 'PUBLIC PROSECUTOR'],
-    ['TERDAKWA', 'DEFENDANT / ACCUSED'],
-    ['DEMIKIAN', 'IN WITNESS WHEREOF'],
-    ['MATERAI CUKUP', 'SUFFICIENTLY STAMPED'],
-    ['TANDA TANGAN', 'SIGNATURE']
-  ],
-  'zh-CN': [
-    ['SURAT KUASA KHUSUS', '特别授权委托书'],
-    ['PERJANJIAN KERJA SAMA', '合作协议'],
-    ['SOMASI', '律师催告函'],
-    ['PIHAK PERTAMA', '甲方'],
-    ['PIHAK KEDUA', '乙方'],
-    ['PARA PIHAK', '双方'],
-    ['PASAL', '第条'],
-    ['DENGAN HORMAT', '敬启者'],
-    ['HORMAT KAMI', '此致敬礼'],
-    ['KUASA HUKUM', '法律顾问'],
-    ['PENGADILAN NEGERI', '地方法院']
-  ],
-  ar: [
-    ['SURAT KUASA KHUSUS', 'توكيل رسمي خاص'],
-    ['PERJANJIAN KERJA SAMA', 'اتفاقية تعاون'],
-    ['SOMASI', 'إنذار قانوني'],
-    ['PIHAK PERTAMA', 'الطرف الأول'],
-    ['PIHAK KEDUA', 'الطرف الثاني'],
-    ['PASAL', 'المادة'],
-    ['DENGAN HORMAT', 'تحية طيبة وبعد'],
-    ['HORMAT KAMI', 'وتفضلوا بقبول فائق الاحترام'],
-    ['KUASA HUKUM', 'المستشار القانوني']
-  ],
-  ja: [
-    ['SURAT KUASA KHUSUS', '特別委任状'],
-    ['PERJANJIAN KERJA SAMA', '業務提携契約書'],
-    ['SOMASI', '催告書'],
-    ['PIHAK PERTAMA', '甲'],
-    ['PIHAK KEDUA', '乙'],
-    ['PASAL', '第条'],
-    ['DENGAN HORMAT', '拝啓'],
-    ['HORMAT KAMI', '敬具']
-  ],
-  nl: [
-    ['SURAT KUASA KHUSUS', 'BIJZONDERE VOLMACHT'],
-    ['PERJANJIAN KERJA SAMA', 'SAMENWERKINGSOVEREENKOMST'],
-    ['SOMASI', 'INGEBREKESTELLING'],
-    ['PIHAK PERTAMA', 'EERSTE PARTIJ'],
-    ['PIHAK KEDUA', 'TWEEDE PARTIJ'],
-    ['PASAL', 'ARTIKEL'],
-    ['WANPRESTASI', 'WANPRESTATIE'],
-    ['PERBUATAN MELAWAN HUKUM', 'ONRECHTMATIGE DAAD']
+    ['HORMAT KAMI', 'YOURS FAITHFULLY']
   ]
 };
 
@@ -107,12 +36,10 @@ let swornState = {
   fileName: '',
   fileType: '', // 'docx' | 'pdf'
   rawArrayBuffer: null,
-  docxNodeEntries: [], // [{ index, original, translated }]
   pdfHeaderLines: [],
   pdfFooterLines: [],
   segments: [], // [{ id, page, original, translated }]
   engineUsed: '',
-  isProcessing: false,
   statusMsg: ''
 };
 
@@ -122,30 +49,50 @@ function applyGlossaryFallback(text, targetLang) {
   list.forEach(([idTerm, targetTerm]) => {
     const escaped = idTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const re = new RegExp(`\\b${escaped}\\b`, 'gi');
-    out = out.replace(re, match => {
-      if (match === match.toUpperCase()) return targetTerm.toUpperCase();
-      return targetTerm;
-    });
+    out = out.replace(re, match => (match === match.toUpperCase() ? targetTerm.toUpperCase() : targetTerm));
   });
   return out;
+}
+
+async function translateViaPublicGoogle(texts, targetLang) {
+  const results = new Array(texts.length).fill('');
+  const CHUNK_SIZE = 12;
+  for (let start = 0; start < texts.length; start += CHUNK_SIZE) {
+    const slice = texts.slice(start, start + CHUNK_SIZE);
+    const joined = slice.map(t => String(t || '').replace(/\n+/g, ' ')).join('\n');
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=id&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(joined)}`;
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    const fullTranslated = Array.isArray(data && data[0]) ? data[0].map(seg => seg[0] || '').join('') : '';
+    const splitLines = fullTranslated.split('\n');
+    for (let j = 0; j < slice.length; j++) {
+      results[start + j] = (splitLines[j] !== undefined && splitLines[j].trim()) ? splitLines[j].trim() : slice[j];
+    }
+  }
+  return results;
 }
 
 async function translateTextsBatch(texts, targetLang) {
   const clean = texts.map(t => String(t || ''));
   if (!clean.length) return { translations: [], engine: 'offline' };
 
+  // 1. Coba Google Translate publik (langsung jalan tanpa perlu setup tambahan)
+  try {
+    const gTranslations = await translateViaPublicGoogle(clean, targetLang);
+    if (Array.isArray(gTranslations) && gTranslations.length === clean.length) {
+      return { translations: gTranslations, engine: 'google_translate' };
+    }
+  } catch (e) { /* lanjut ke Apps Script / Glosarium */ }
+
+  // 2. Fallback ke Google Apps Script jika terhubung
   const sheetUrl = typeof getSheetUrl === 'function' ? getSheetUrl() : '';
   if (sheetUrl) {
     try {
       const resp = await fetch(sheetUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          action: 'translate_batch',
-          source: 'id',
-          target: targetLang,
-          texts: clean
-        })
+        body: JSON.stringify({ action: 'translate_batch', source: 'id', target: targetLang, texts: clean })
       });
       if (resp.ok) {
         const data = await resp.json();
@@ -153,11 +100,10 @@ async function translateTextsBatch(texts, targetLang) {
           return { translations: data.translations, engine: 'google_apps_script' };
         }
       }
-    } catch (e) {
-      // Fallback to built-in legal glossary if Apps Script not updated/reachable
-    }
+    } catch (e) {}
   }
 
+  // 3. Fallback offline glosarium
   return {
     translations: clean.map(t => applyGlossaryFallback(t, targetLang)),
     engine: 'glossary_local'
@@ -167,40 +113,34 @@ async function translateTextsBatch(texts, targetLang) {
 function renderSwornTranslator() {
   const langObj = SWORN_TARGET_LANGS.find(l => l.code === swornState.targetLang) || SWORN_TARGET_LANGS[0];
   const hasDoc = swornState.segments.length > 0;
-  const sheetConnected = typeof getSheetUrl === 'function' && !!getSheetUrl();
+  const translatedPreviewText = swornState.segments.map(s => s.translated).join('\n\n');
 
   return `
-    <div class="space-y-5">
-      <!-- Header Banner -->
-      <div class="bg-gradient-to-r from-navy-900 via-navy-800 to-slate-900 rounded-2xl p-5 sm:p-6 text-white shadow-md">
-        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+    <div class="space-y-4">
+      <!-- Header Ringkas -->
+      <div class="bg-gradient-to-r from-navy-900 via-navy-800 to-slate-900 rounded-2xl p-5 text-white shadow-md">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-300/30 text-amber-200 text-[11px] font-semibold mb-2">
-              <i data-lucide="languages" class="w-3.5 h-3.5"></i> PRESERVASI KOP SURAT (HEADER &amp; FOOTER)
-            </div>
-            <h2 class="text-lg sm:text-xl font-bold tracking-tight">Terjemahan Resmi &amp; Sworn Draft</h2>
+            <h2 class="text-lg sm:text-xl font-bold tracking-tight">Translator Dokumen</h2>
             <p class="text-xs sm:text-sm text-slate-300 mt-1">
-              Unggah dokumen Word (<code>.docx</code>) atau PDF (<code>.pdf</code>) berbahasa Indonesia. Susunan tata letak &amp; KOP Surat (Header/Footer) tetap utuh, hanya isi dokumen yang diterjemahkan.
+              Unggah Word (<code>.docx</code>) atau PDF (<code>.pdf</code>) berbahasa Indonesia. Susunan dokumen tetap rapi dan <b>KOP Surat (Header &amp; Footer)</b> tidak berubah.
             </p>
           </div>
-          <div class="shrink-0 text-xs bg-white/10 rounded-xl px-3.5 py-2.5 border border-white/10">
-            <div class="text-slate-300">Mesin Terjemahan</div>
-            <div class="font-bold mt-0.5 ${sheetConnected ? 'text-emerald-300' : 'text-amber-300'}">
-              ${sheetConnected ? 'Google Translate Live (Apps Script)' : 'Glosarium Hukum Lokal + Mode Edit'}
-            </div>
-          </div>
+          <span class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-400/20 border border-emerald-300/30 text-emerald-200 text-xs font-semibold">
+            <i data-lucide="shield-check" class="w-4 h-4"></i> KOP Surat Terlindungi
+          </span>
         </div>
       </div>
 
-      <!-- Kontrol Upload & Pengaturan -->
+      <!-- Langkah 1 & 2 (Simpel) -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-xs p-5 space-y-4">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
           <div class="md:col-span-2">
-            <label class="block font-semibold text-navy-900 mb-1.5">1. Unggah Dokumen Sumber (Bahasa Indonesia — Word .docx atau .pdf)</label>
+            <label class="block font-semibold text-navy-900 mb-1.5">1. Pilih File Word (.docx) atau PDF (.pdf)</label>
             <input id="swornFileInput" type="file" accept=".docx,.pdf" onchange="handleSwornFileSelect(this)" class="w-full text-xs text-slate-700 border border-slate-300 rounded-lg p-2 bg-slate-50 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-navy-700 file:text-white hover:file:bg-navy-800" />
           </div>
           <div>
-            <label class="block font-semibold text-navy-900 mb-1.5">2. Bahasa Tujuan Terjemahan</label>
+            <label class="block font-semibold text-navy-900 mb-1.5">2. Pilih Bahasa Tujuan</label>
             <select id="swornTargetLang" onchange="swornState.targetLang=this.value;" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 bg-white font-medium">
               ${SWORN_TARGET_LANGS.map(l => `<option value="${l.code}" ${swornState.targetLang === l.code ? 'selected' : ''}>${esc(l.label)}</option>`).join('')}
             </select>
@@ -208,23 +148,17 @@ function renderSwornTranslator() {
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 text-xs">
-          <div class="flex flex-wrap items-center gap-4">
-            <label class="inline-flex items-center gap-2 font-medium text-navy-900 cursor-pointer">
-              <input type="checkbox" ${swornState.preserveKop ? 'checked' : ''} onchange="swornState.preserveKop=this.checked;" class="rounded border-slate-300 text-navy-700" />
-              <span>Kunci KOP Surat (Header &amp; Footer tidak ikut berubah)</span>
-            </label>
-            <label class="inline-flex items-center gap-2 text-slate-600 cursor-pointer">
-              <input type="checkbox" ${swornState.protectFirstPageTopLines ? 'checked' : ''} onchange="swornState.protectFirstPageTopLines=this.checked;" class="rounded border-slate-300 text-navy-700" />
-              <span>Lindungi 3 baris teratas halaman 1 (jika KOP ditulis di badan surat)</span>
-            </label>
-          </div>
-          <button type="button" id="runSwornTranslateBtn" onclick="processSwornTranslation()" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-navy-700 hover:bg-navy-800 text-white font-semibold shadow-sm transition">
-            <i data-lucide="sparkles" class="w-4 h-4"></i> Proses &amp; Terjemahkan Dokumen
+          <label class="inline-flex items-center gap-2 font-medium text-navy-900 cursor-pointer">
+            <input type="checkbox" ${swornState.preserveKop ? 'checked' : ''} onchange="swornState.preserveKop=this.checked;" class="rounded border-slate-300 text-navy-700" />
+            <span>Kunci KOP Surat (Header &amp; Footer tidak ikut berubah)</span>
+          </label>
+          <button type="button" id="runSwornTranslateBtn" onclick="processSwornTranslation()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-navy-700 hover:bg-navy-800 text-white font-semibold shadow-sm transition">
+            <i data-lucide="sparkles" class="w-4 h-4"></i> Terjemahkan Dokumen
           </button>
         </div>
 
         ${swornState.statusMsg ? `
-          <div class="p-3 rounded-lg bg-sky-50 border border-sky-200 text-xs text-sky-900 flex items-center justify-between gap-2">
+          <div class="p-3 rounded-lg bg-sky-50 border border-sky-200 text-xs text-sky-900 flex flex-wrap items-center justify-between gap-2">
             <span>${esc(swornState.statusMsg)}</span>
             <span class="font-mono text-[11px] font-bold">${esc(swornState.fileName)}</span>
           </div>
@@ -232,62 +166,45 @@ function renderSwornTranslator() {
       </div>
 
       ${hasDoc ? `
-        <!-- Status KOP Surat & Tombol Ekspor -->
-        <div class="bg-white rounded-xl border border-slate-200 shadow-xs p-4 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-2 text-xs">
-            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
-              KOP Header &amp; Footer: Terkunci Asli
-            </span>
-            <span class="px-2.5 py-1 rounded-full bg-navy-50 text-navy-800 border border-navy-200 font-semibold">
-              Target: ${esc(langObj.label)}
-            </span>
-            <span class="text-slate-500">${swornState.segments.length} segmen isi diproses</span>
+        <!-- Hasil Terjemahan Ringkas (Tanpa Banyak Kolom) -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-xs p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
+                KOP Header &amp; Footer: Terkunci Asli
+              </span>
+              <span class="px-2.5 py-1 rounded-full bg-navy-50 text-navy-800 border border-navy-200 font-semibold">
+                Bahasa: ${esc(langObj.label)}
+              </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="downloadSwornWord()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold">
+                <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Unduh Word (${swornState.fileType === 'docx' ? '.docx' : '.doc'})
+              </button>
+              <button type="button" onclick="printSwornPdf()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold">
+                <i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak / Simpan PDF
+              </button>
+              <button type="button" onclick="saveSwornToArchive()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold">
+                <i data-lucide="archive" class="w-3.5 h-3.5"></i> Simpan ke Arsip Digital
+              </button>
+            </div>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="downloadSwornWord()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold">
-              <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Unduh Word (${swornState.fileType === 'docx' ? '.docx Asli' : '.doc'})
-            </button>
-            <button type="button" onclick="printSwornPdf()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold">
-              <i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak / Simpan PDF
-            </button>
-            <button type="button" onclick="saveSwornToArchive()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold">
-              <i data-lucide="archive" class="w-3.5 h-3.5"></i> Simpan ke Arsip Digital
-            </button>
-          </div>
-        </div>
 
-        ${(swornState.pdfHeaderLines.length || swornState.pdfFooterLines.length) ? `
-          <div class="bg-amber-50/70 rounded-xl border border-amber-200 p-4 text-xs space-y-2">
-            <div class="font-bold text-amber-900">Area KOP Surat Terdeteksi (Dipertahankan Tanpa Terjemahan):</div>
-            ${swornState.pdfHeaderLines.length ? `<div><span class="font-semibold">Header:</span> ${esc(swornState.pdfHeaderLines.join(' | '))}</div>` : ''}
-            ${swornState.pdfFooterLines.length ? `<div><span class="font-semibold">Footer:</span> ${esc(swornState.pdfFooterLines.join(' | '))}</div>` : ''}
-          </div>
-        ` : ''}
-
-        <!-- Pratinjau & Editor Side-by-Side -->
-        <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-          <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs">
-            <span class="font-bold text-navy-900">Pratinjau Susunan &amp; Penyuntingan Terjemahan</span>
-            <span class="text-slate-500">Anda dapat menyempurnakan redaksi terjemahan di kolom kanan sebelum mengunduh</span>
-          </div>
-          <div class="divide-y divide-slate-100 max-h-[520px] overflow-y-auto">
-            ${swornState.segments.map((seg, idx) => `
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 p-3.5 text-xs items-start">
-                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 whitespace-pre-wrap leading-relaxed">
-                  <div class="text-[10px] font-mono text-slate-400 mb-1">Asli #${idx + 1}${seg.page ? ' · Hal ' + seg.page : ''}</div>
-                  ${esc(seg.original)}
-                </div>
-                <div>
-                  <div class="text-[10px] font-mono text-navy-600 mb-1">Terjemahan (${esc(langObj.badge)}) #${idx + 1}</div>
-                  <textarea rows="${Math.max(2, Math.min(6, Math.ceil(seg.original.length / 65)))}" oninput="swornState.segments[${idx}].translated=this.value;" class="w-full border border-slate-300 rounded-lg p-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-navy-600 leading-relaxed">${esc(seg.translated)}</textarea>
-                </div>
-              </div>
-            `).join('')}
+          <div>
+            <label class="block text-xs font-semibold text-navy-900 mb-1.5">Hasil Terjemahan (Siap Unduh / Edit Singkat)</label>
+            <textarea id="swornSinglePreview" rows="12" oninput="syncSinglePreviewToSegments(this.value)" class="w-full border border-slate-300 rounded-xl p-3.5 text-xs sm:text-sm text-slate-900 leading-relaxed focus:outline-none focus:ring-2 focus:ring-navy-600 bg-slate-50/50">${esc(translatedPreviewText)}</textarea>
           </div>
         </div>
       ` : ''}
     </div>
   `;
+}
+
+function syncSinglePreviewToSegments(val) {
+  const parts = String(val || '').split(/\n{2,}/);
+  swornState.segments.forEach((seg, idx) => {
+    if (parts[idx] !== undefined) seg.translated = parts[idx];
+  });
 }
 
 function handleSwornFileSelect(input) {
@@ -306,7 +223,7 @@ function handleSwornFileSelect(input) {
     swornState.segments = [];
     swornState.pdfHeaderLines = [];
     swornState.pdfFooterLines = [];
-    swornState.statusMsg = `File "${file.name}" siap diproses (${formatFileSize(file.size)}). Klik "Proses & Terjemahkan Dokumen".`;
+    swornState.statusMsg = `File "${file.name}" siap (${formatFileSize(file.size)}). Klik "Terjemahkan Dokumen".`;
     render();
   };
   reader.readAsArrayBuffer(file);
@@ -314,11 +231,11 @@ function handleSwornFileSelect(input) {
 
 async function processSwornTranslation() {
   if (!swornState.rawArrayBuffer || !swornState.fileType) {
-    showToast('Silakan unggah dokumen Word (.docx) atau PDF terlebih dahulu.', 'error');
+    showToast('Silakan pilih file Word (.docx) atau PDF terlebih dahulu.', 'error');
     return;
   }
   const btn = document.getElementById('runSwornTranslateBtn');
-  if (btn) { btn.disabled = true; btn.textContent = 'Memproses dokumen...'; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Menerjemahkan...'; }
 
   try {
     if (swornState.fileType === 'docx') {
@@ -341,7 +258,7 @@ async function processDocxTranslation() {
   }
   const zip = await JSZip.loadAsync(swornState.rawArrayBuffer);
   const docXmlFile = zip.file('word/document.xml');
-  if (!docXmlFile) throw new Error('Struktur file .docx tidak valid (word/document.xml tidak ditemukan).');
+  if (!docXmlFile) throw new Error('Struktur file .docx tidak valid.');
 
   const xmlStr = await docXmlFile.async('string');
   const parser = new DOMParser();
@@ -349,13 +266,10 @@ async function processDocxTranslation() {
   const pNodes = Array.from(xmlDoc.getElementsByTagName('w:p'));
 
   const candidates = [];
-  let nonEmptyIdx = 0;
   pNodes.forEach((pEl, pIdx) => {
     const tNodes = Array.from(pEl.getElementsByTagName('w:t'));
     const fullText = tNodes.map(t => t.textContent || '').join('').trim();
     if (!fullText) return;
-    nonEmptyIdx++;
-    if (swornState.protectFirstPageTopLines && nonEmptyIdx <= 3) return;
     candidates.push({ pIdx, original: fullText });
   });
 
@@ -369,7 +283,27 @@ async function processDocxTranslation() {
     original: c.original,
     translated: translations[i] || c.original
   }));
-  swornState.statusMsg = `Berhasil memproses ${swornState.segments.length} paragraf dari ${swornState.fileName}. Header & Footer KOP Surat di file .docx tetap 100% utuh.`;
+  swornState.statusMsg = `Selesai menerjemahkan ${swornState.segments.length} paragraf. Header & Footer KOP Surat di file .docx tetap 100% utuh.`;
+}
+
+function joinPdfLineItems(items) {
+  const sorted = items.slice().sort((a, b) => a.x - b.x);
+  let line = '';
+  let prevEndX = null;
+  sorted.forEach(item => {
+    const txt = String(item.text || '');
+    if (!txt) return;
+    if (prevEndX !== null) {
+      const gap = item.x - prevEndX;
+      const spaceThreshold = Math.max(2, (item.h || 10) * 0.22);
+      if (gap > spaceThreshold && !line.endsWith(' ') && !txt.startsWith(' ')) {
+        line += ' ';
+      }
+    }
+    line += txt;
+    prevEndX = item.x + (item.w || 0);
+  });
+  return line.replace(/\s+/g, ' ').trim();
 }
 
 async function processPdfTranslation() {
@@ -391,19 +325,23 @@ async function processPdfTranslation() {
     const linesMap = {};
 
     content.items.forEach(item => {
-      const str = String(item.str || '').trim();
-      if (!str) return;
+      if (!item.str) return;
       const y = Math.round(item.transform[5] / 4) * 4;
       if (!linesMap[y]) linesMap[y] = [];
-      linesMap[y].push({ x: item.transform[4], text: item.str });
+      linesMap[y].push({
+        x: item.transform[4],
+        w: item.width || 0,
+        h: item.height || 10,
+        text: item.str
+      });
     });
 
     const sortedYs = Object.keys(linesMap).map(Number).sort((a, b) => b - a);
-    const topThreshold = viewport.height * 0.87;
-    const bottomThreshold = viewport.height * 0.11;
+    const topThreshold = viewport.height * 0.90;
+    const bottomThreshold = viewport.height * 0.08;
 
-    sortedYs.forEach((y, lineIdx) => {
-      const lineText = linesMap[y].sort((a, b) => a.x - b.x).map(i => i.text).join(' ').replace(/\s+/g, ' ').trim();
+    sortedYs.forEach(y => {
+      const lineText = joinPdfLineItems(linesMap[y]);
       if (!lineText) return;
 
       if (swornState.preserveKop && y >= topThreshold) {
@@ -412,10 +350,6 @@ async function processPdfTranslation() {
       }
       if (swornState.preserveKop && y <= bottomThreshold) {
         footerSet.add(lineText);
-        return;
-      }
-      if (swornState.protectFirstPageTopLines && pageNum === 1 && lineIdx < 3) {
-        headerSet.add(lineText);
         return;
       }
       bodyChunks.push({ page: pageNum, original: lineText });
@@ -432,7 +366,7 @@ async function processPdfTranslation() {
     original: b.original,
     translated: translations[i] || b.original
   }));
-  swornState.statusMsg = `Berhasil mengekstrak ${pdf.numPages} halaman PDF (${swornState.segments.length} baris isi). Area KOP Header & Footer dipisahkan agar tidak berubah.`;
+  swornState.statusMsg = `Selesai menerjemahkan ${pdf.numPages} halaman PDF (${swornState.segments.length} baris isi). KOP Header & Footer tetap dipertahankan.`;
 }
 
 async function downloadSwornWord() {
@@ -453,13 +387,10 @@ async function downloadSwornWord() {
       const tNodes = Array.from(pEl.getElementsByTagName('w:t'));
       if (!tNodes.length) return;
       tNodes[0].textContent = seg.translated;
-      for (let i = 1; i < tNodes.length; i++) {
-        tNodes[i].textContent = '';
-      }
+      for (let i = 1; i < tNodes.length; i++) tNodes[i].textContent = '';
     });
 
-    const serializer = new XMLSerializer();
-    const updatedXml = serializer.serializeToString(xmlDoc);
+    const updatedXml = new XMLSerializer().serializeToString(xmlDoc);
     zip.file('word/document.xml', updatedXml);
     const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
     triggerBlobDownload(blob, baseName + '.docx');
@@ -467,7 +398,6 @@ async function downloadSwornWord() {
     return;
   }
 
-  // Fallback / PDF -> .doc with preserved Header/Footer KOP
   const html = buildSwornPrintableHtml();
   const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
   triggerBlobDownload(blob, baseName + '.doc');
@@ -482,7 +412,7 @@ function buildSwornPrintableHtml() {
     ? `<div style="border-top:1px solid #cbd5e1;padding-top:8px;margin-top:24px;font-size:9pt;color:#475569;text-align:center;">${swornState.pdfFooterLines.map(l => `<div>${esc(l)}</div>`).join('')}</div>`
     : '';
   const bodyHtml = swornState.segments.map(s => `<p style="margin:0 0 8px 0;line-height:1.55;">${esc(s.translated)}</p>`).join('');
-  return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${esc(swornState.fileName)}</title></head><body style="font-family:Georgia,serif;font-size:11pt;color:#0f172a;max-width:740px;margin:28px auto;">${headerBlock}${bodyHtml}${footerBlock}</body></html>`;
+  return `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="UTF-8"><title>${esc(swornState.fileName)}</title></head><body style="font-family:Georgia,serif;font-size:11pt;color:#0f172a;max-width:740px;margin:28px auto;">${headerBlock}${bodyHtml}${footerBlock}</body></html>`;
 }
 
 function printSwornPdf() {
