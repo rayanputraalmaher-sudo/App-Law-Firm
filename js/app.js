@@ -20,8 +20,8 @@ function renderSidebarNav() {
   const nav = document.getElementById('navMenu');
   if (!nav || typeof APP_MENUS === 'undefined') return;
   nav.innerHTML = APP_MENUS.map(m => `
-    <button type="button" data-tab="${m.id}" class="nav-btn ${m.id === currentTab ? 'tab-active' : 'tab-idle'} w-full flex items-center gap-3 px-5 py-2.5 text-sm font-medium transition">
-      <i data-lucide="${m.icon}" class="w-4 h-4"></i> ${esc(m.label)}
+    <button type="button" data-tab="${m.id}" class="nav-btn ${m.id === currentTab ? 'tab-active' : 'tab-idle'} w-full flex items-center gap-3 px-5 py-2.5 text-sm font-medium text-left transition">
+      <i data-lucide="${m.icon}" class="w-4 h-4 shrink-0"></i> <span class="leading-snug">${esc(m.label)}</span>
     </button>
   `).join('');
   nav.querySelectorAll('.nav-btn').forEach(btn => {
