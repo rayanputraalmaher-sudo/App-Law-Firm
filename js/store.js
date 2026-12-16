@@ -128,6 +128,9 @@ function ensureUsersAndRoles(data) {
       if (data.rolePermissions[r] && Array.isArray(data.rolePermissions[r].tabs) && !data.rolePermissions[r].tabs.includes('digital_archive')) {
         data.rolePermissions[r].tabs.push('digital_archive');
       }
+      if (data.rolePermissions[r] && Array.isArray(data.rolePermissions[r].tabs) && !data.rolePermissions[r].tabs.includes('sworn_translator')) {
+        data.rolePermissions[r].tabs.push('sworn_translator');
+      }
     });
   }
   if (!Array.isArray(data.legalAnalyses)) data.legalAnalyses = [];

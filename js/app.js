@@ -8,6 +8,7 @@ const MODULE_RENDERERS = {
   digital_archive: renderDigitalArchive,
   legal_analysis: renderLegalAnalysis,
   legal_channel:  renderLegalChannel,
+  sworn_translator: renderSwornTranslator,
   schedule:  renderSchedule,
   time:      renderTime,
   billing:   renderBilling,

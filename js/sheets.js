@@ -48,6 +48,16 @@ function doGet() {
 }
 function doPost(e) {
   const payload = JSON.parse(e.postData.contents);
+  if (payload.action === 'translate_batch') {
+    const srcLang = payload.source || 'id';
+    const tgtLang = payload.target || 'en';
+    const items = Array.isArray(payload.texts) ? payload.texts : [];
+    const translations = items.map(function(txt) {
+      if (!txt || !String(txt).trim()) return txt;
+      try { return LanguageApp.translate(String(txt), srcLang, tgtLang); } catch (err) { return txt; }
+    });
+    return ContentService.createTextOutput(JSON.stringify({ translations: translations })).setMimeType(ContentService.MimeType.JSON);
+  }
   if (payload.action === 'push_onesignal') {
     if (!ONESIGNAL_REST_API_KEY || ONESIGNAL_REST_API_KEY.indexOf('TEMPEL_') === 0) {
       return ContentService.createTextOutput(JSON.stringify({ status: 'skipped', reason: 'API Key belum diisi' })).setMimeType(ContentService.MimeType.JSON);
