@@ -543,39 +543,14 @@ function copyFieldText(elId, label) {
   });
 }
 
-function downloadSomasiWord() {
+async function downloadSomasiWord() {
   const somEl = document.getElementById('laSomasiEditor');
   const content = somEl ? somEl.value : '';
   if (!content.trim()) return showToast('Draf Somasi masih kosong', 'error');
 
-  const client = getSelectedClientInfo();
   const oppName = (laState.opposingParty || 'Pihak_Lawan').replace(/[^a-zA-Z0-9_-]/g, '_');
-  const htmlBody = esc(content).replace(/\n/g, '<br>');
-
-  const docHtml = `<!DOCTYPE html>
-<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
-<head><meta charset="utf-8"><title>Surat Somasi - ${esc(client.name)}</title>
-<style>
-  @page { size: A4; margin: 2.5cm 2.5cm 2.5cm 2.5cm; }
-  body { font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.5; color: #111111; }
-  .content { white-space: normal; text-align: justify; }
-</style>
-</head>
-<body>
-  <div class="content">${htmlBody}</div>
-</body>
-</html>`;
-
-  const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `Somasi_${oppName}.doc`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-  showToast('Surat Somasi (.doc) berhasil diunduh dan siap diedit di Word');
+  const ok = await downloadTextAsRealDocx(`Somasi_${oppName}`, content, { fontFamily: 'Times New Roman', fontSize: 24 });
+  if (ok) showToast('Surat Somasi (.docx) berhasil diunduh & siap dibuka di Microsoft Word');
 }
 
 function printSomasiPdf() {

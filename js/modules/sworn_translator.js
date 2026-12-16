@@ -179,7 +179,7 @@ function renderSwornTranslator() {
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" onclick="downloadSwornWord()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold">
-                <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Unduh Word (${swornState.fileType === 'docx' ? '.docx' : '.doc'})
+                <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Unduh Word (.docx)
               </button>
               <button type="button" onclick="printSwornPdf()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold">
                 <i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak / Simpan PDF
@@ -398,10 +398,98 @@ async function downloadSwornWord() {
     return;
   }
 
-  const html = buildSwornPrintableHtml();
-  const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
-  triggerBlobDownload(blob, baseName + '.doc');
-  showToast('File Word (.doc) dengan KOP Surat terjaga berhasil diunduh!');
+  if (typeof JSZip === 'undefined') {
+    showToast('Library JSZip belum termuat. Pastikan koneksi internet aktif.', 'error');
+    return;
+  }
+  const blob = await buildRealDocxBlob();
+  triggerBlobDownload(blob, baseName + '.docx');
+  showToast('File Word (.docx) asli berhasil diunduh & siap dibuka di Microsoft Word!');
+}
+
+function xmlEsc(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+async function buildRealDocxBlob() {
+  const zip = new JSZip();
+
+  zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+  <Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>
+  <Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>
+</Types>`);
+
+  zip.file('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>`);
+
+  zip.file('word/_rels/document.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>
+</Relationships>`);
+
+  const headerLines = swornState.pdfHeaderLines.length
+    ? swornState.pdfHeaderLines
+    : [];
+  const headerXmlBody = headerLines.map(l => `
+    <w:p>
+      <w:pPr><w:jc w:val="center"/><w:spacing w:after="40"/></w:pPr>
+      <w:r><w:rPr><w:b/><w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">${xmlEsc(l)}</w:t></w:r>
+    </w:p>`).join('') || '<w:p/>';
+
+  zip.file('word/header1.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  ${headerXmlBody}
+</w:hdr>`);
+
+  const footerLines = swornState.pdfFooterLines.length
+    ? swornState.pdfFooterLines
+    : [];
+  const footerXmlBody = footerLines.map(l => `
+    <w:p>
+      <w:pPr><w:jc w:val="center"/><w:spacing w:after="20"/></w:pPr>
+      <w:r><w:rPr><w:sz w:val="18"/><w:color w:val="475569"/></w:rPr><w:t xml:space="preserve">${xmlEsc(l)}</w:t></w:r>
+    </w:p>`).join('') || '<w:p/>';
+
+  zip.file('word/footer1.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  ${footerXmlBody}
+</w:ftr>`);
+
+  const bodyParagraphs = swornState.segments.map(s => `
+    <w:p>
+      <w:pPr><w:spacing w:after="120" w:line="276" w:lineRule="auto"/></w:pPr>
+      <w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="22"/></w:rPr><w:t xml:space="preserve">${xmlEsc(s.translated)}</w:t></w:r>
+    </w:p>`).join('');
+
+  zip.file('word/document.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <w:body>
+    ${bodyParagraphs}
+    <w:sectPr>
+      <w:headerReference w:type="default" r:id="rId1"/>
+      <w:footerReference w:type="default" r:id="rId2"/>
+      <w:pgSz w:w="11906" w:h="16838"/>
+      <w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/>
+    </w:sectPr>
+  </w:body>
+</w:document>`);
+
+  return await zip.generateAsync({
+    type: 'blob',
+    mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  });
 }
 
 function buildSwornPrintableHtml() {
@@ -427,13 +515,27 @@ function printSwornPdf() {
   setTimeout(() => { win.focus(); win.print(); }, 300);
 }
 
-function saveSwornToArchive() {
+async function saveSwornToArchive() {
   if (!swornState.segments.length) return;
   const nextId = Math.max(0, ...(db.documents || []).map(d => d.id)) + 1;
   const matterId = (db.matters && db.matters[0]) ? db.matters[0].id : 1;
-  const html = buildSwornPrintableHtml();
-  const dataUrl = 'data:application/msword;charset=utf-8,' + encodeURIComponent(html);
-  const outName = swornState.fileName.replace(/\.(docx|pdf)$/i, '') + '_' + swornState.targetLang.toUpperCase() + '.doc';
+  const outName = swornState.fileName.replace(/\.(docx|pdf)$/i, '') + '_' + swornState.targetLang.toUpperCase() + '.docx';
+  let fileDataUrl = '';
+  let fileSize = 0;
+  try {
+    const blob = await buildRealDocxBlob();
+    fileSize = blob.size;
+    fileDataUrl = await new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(r.result);
+      r.onerror = rej;
+      r.readAsDataURL(blob);
+    });
+  } catch (e) {
+    const html = buildSwornPrintableHtml();
+    fileSize = html.length;
+    fileDataUrl = 'data:text/html;charset=utf-8,' + encodeURIComponent(html);
+  }
   db.documents.unshift({
     id: nextId,
     matterId: matterId,
@@ -442,16 +544,16 @@ function saveSwornToArchive() {
     category: 'surat_kuasa_kontrak',
     version: '1.0',
     fileName: outName,
-    fileMime: 'application/msword',
-    fileSize: html.length,
-    fileDataUrl: dataUrl,
+    fileMime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    fileSize: fileSize,
+    fileDataUrl: fileDataUrl,
     confidentiality: 'confidential',
     sharedToClient: true,
     uploadedById: (typeof getCurrentUser === 'function' && getCurrentUser()) ? getCurrentUser().staffId : 1,
     date: new Date().toISOString().slice(0, 10)
   });
   saveState();
-  showToast('Hasil terjemahan disimpan ke Arsip Digital & disinkronkan ke Portal Klien!');
+  showToast('Hasil terjemahan (.docx) disimpan ke Arsip Digital & disinkronkan ke Portal Klien!');
 }
 
 function triggerBlobDownload(blob, filename) {

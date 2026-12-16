@@ -1207,19 +1207,12 @@ function renderLcJurisprudence() {
   `;
 }
 
-function downloadTextAsWord(elId, filenameBase) {
+async function downloadTextAsWord(elId, filenameBase) {
   const el = document.getElementById(elId);
   const content = el ? el.value : '';
   if (!content.trim()) return showToast('Draf masih kosong', 'error');
-  const htmlBody = esc(content).replace(/\n/g, '<br>');
-  const docHtml = `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>@page{size:A4;margin:2.5cm;}body{font-family:"Times New Roman",serif;font-size:12pt;line-height:1.5;}</style></head><body>${htmlBody}</body></html>`;
-  const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = `${filenameBase}.doc`;
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-  showToast('Dokumen Word (.doc) berhasil diunduh');
+  const ok = await downloadTextAsRealDocx(filenameBase, content, { fontFamily: 'Times New Roman', fontSize: 24 });
+  if (ok) showToast('Dokumen Word (.docx) berhasil diunduh & siap dibuka di Microsoft Word');
 }
 
 function printTextArea(elId, title) {

@@ -325,13 +325,7 @@ TOTAL HAK PHK BRUTO                          : ${fmtIDR(s.totalBruto)}
 Estimasi PPh 21 Final Pesangon (PP 68/2009)  : - ${fmtIDR(s.pph21)}
 ESTIMASI TERIMA BERSIH (NETTO)               : ${fmtIDR(s.totalNetto)}`;
 
-  const htmlBody = esc(txt).replace(/\n/g, '<br>');
-  const docHtml = `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>@page{size:A4;margin:2.5cm;}body{font-family:"Courier New",monospace;font-size:10.5pt;line-height:1.45;}</style></head><body>${htmlBody}</body></html>`;
-  const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = 'Perhitungan_Pesangon_PHK.doc';
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-  showToast('Rincian perhitungan pesangon (.doc) berhasil diunduh');
+  downloadTextAsRealDocx('Perhitungan_Pesangon_PHK', txt, { fontFamily: 'Courier New', fontSize: 21 }).then(ok => {
+    if (ok) showToast('Rincian perhitungan pesangon (.docx) berhasil diunduh & siap dibuka di Microsoft Word');
+  });
 }
