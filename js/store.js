@@ -229,3 +229,103 @@ function readDocFileAsDataUrl(file) {
   });
 }
 
+
+
+function xmlEscDocx(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+async function buildRealDocxBlobFromText(text, opts = {}) {
+  if (typeof JSZip === 'undefined') {
+    throw new Error('Library JSZip belum termuat. Pastikan koneksi internet aktif.');
+  }
+  const font = opts.fontFamily || 'Times New Roman';
+  const sz = opts.fontSize || 24; // 12pt default
+  const headerLines = Array.isArray(opts.headerLines) ? opts.headerLines : [];
+  const footerLines = Array.isArray(opts.footerLines) ? opts.footerLines : [];
+  const lines = String(text || '').replace(/\r\n/g, '\n').split('\n');
+
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+  <Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>
+  <Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>
+</Types>`);
+
+  zip.file('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>`);
+
+  zip.file('word/_rels/document.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>
+</Relationships>`);
+
+  const headerXmlBody = headerLines.map(l => `
+    <w:p>
+      <w:pPr><w:jc w:val="center"/><w:spacing w:after="40"/></w:pPr>
+      <w:r><w:rPr><w:b/><w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">${xmlEscDocx(l)}</w:t></w:r>
+    </w:p>`).join('') || '<w:p/>';
+  zip.file('word/header1.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${headerXmlBody}</w:hdr>`);
+
+  const footerXmlBody = footerLines.map(l => `
+    <w:p>
+      <w:pPr><w:jc w:val="center"/><w:spacing w:after="20"/></w:pPr>
+      <w:r><w:rPr><w:sz w:val="18"/><w:color w:val="475569"/></w:rPr><w:t xml:space="preserve">${xmlEscDocx(l)}</w:t></w:r>
+    </w:p>`).join('') || '<w:p/>';
+  zip.file('word/footer1.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${footerXmlBody}</w:ftr>`);
+
+  const bodyParagraphs = lines.map(line => `
+    <w:p>
+      <w:pPr><w:spacing w:after="80" w:line="276" w:lineRule="auto"/></w:pPr>
+      <w:r><w:rPr><w:rFonts w:ascii="${xmlEscDocx(font)}" w:hAnsi="${xmlEscDocx(font)}"/><w:sz w:val="${sz}"/></w:rPr><w:t xml:space="preserve">${xmlEscDocx(line)}</w:t></w:r>
+    </w:p>`).join('');
+
+  zip.file('word/document.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <w:body>
+    ${bodyParagraphs}
+    <w:sectPr>
+      <w:headerReference w:type="default" r:id="rId1"/>
+      <w:footerReference w:type="default" r:id="rId2"/>
+      <w:pgSz w:w="11906" w:h="16838"/>
+      <w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/>
+    </w:sectPr>
+  </w:body>
+</w:document>`);
+
+  return await zip.generateAsync({
+    type: 'blob',
+    mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  });
+}
+
+async function downloadTextAsRealDocx(filenameBase, text, opts = {}) {
+  try {
+    const blob = await buildRealDocxBlobFromText(text, opts);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = String(filenameBase || 'Dokumen').replace(/\.(doc|docx)$/i, '') + '.docx';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return true;
+  } catch (err) {
+    if (typeof showToast === 'function') showToast(err.message || 'Gagal membuat file Word (.docx).', 'error');
+    return false;
+  }
+}
