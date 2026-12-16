@@ -137,7 +137,14 @@ function renderSwornTranslator() {
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
           <div class="md:col-span-2">
             <label class="block font-semibold text-navy-900 mb-1.5">1. Pilih File Word (.docx) atau PDF (.pdf)</label>
-            <input id="swornFileInput" type="file" accept=".docx,.pdf" onchange="handleSwornFileSelect(this)" class="w-full text-xs text-slate-700 border border-slate-300 rounded-lg p-2 bg-slate-50 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-navy-700 file:text-white hover:file:bg-navy-800" />
+            <div class="flex items-center gap-2">
+              <input id="swornFileInput" type="file" accept=".docx,.pdf" onchange="handleSwornFileSelect(this)" class="w-full text-xs text-slate-700 border border-slate-300 rounded-lg p-2 bg-slate-50 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-navy-700 file:text-white hover:file:bg-navy-800" />
+              ${swornState.fileName ? `
+                <button type="button" id="clearSwornFileBtn" onclick="clearSwornFile()" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition" title="Hapus file yang diunggah">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus File
+                </button>
+              ` : ''}
+            </div>
           </div>
           <div>
             <label class="block font-semibold text-navy-900 mb-1.5">2. Pilih Bahasa Tujuan</label>
@@ -205,6 +212,21 @@ function syncSinglePreviewToSegments(val) {
   swornState.segments.forEach((seg, idx) => {
     if (parts[idx] !== undefined) seg.translated = parts[idx];
   });
+}
+
+function clearSwornFile() {
+  swornState.fileName = '';
+  swornState.fileType = '';
+  swornState.rawArrayBuffer = null;
+  swornState.pdfHeaderLines = [];
+  swornState.pdfFooterLines = [];
+  swornState.segments = [];
+  swornState.engineUsed = '';
+  swornState.statusMsg = '';
+  const inp = document.getElementById('swornFileInput');
+  if (inp) inp.value = '';
+  render();
+  if (typeof showToast === 'function') showToast('File yang diunggah telah dihapus');
 }
 
 function handleSwornFileSelect(input) {
