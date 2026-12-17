@@ -52,53 +52,6 @@ function renderTeam() {
           </table>
         </div>
       </div>
-
-      <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-          <h3 class="font-semibold text-navy-900">Registri Dokumen Hukum (${db.documents.length})</h3>
-          <button type="button" onclick="openAddDocModal()" class="inline-flex items-center gap-1 px-3 py-1.5 bg-navy-700 hover:bg-navy-800 text-white text-xs font-medium rounded-lg">
-            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Daftarkan Dokumen
-          </button>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left">
-            <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
-              <tr>
-                <th class="px-4 py-3">No. Dokumen</th>
-                <th class="px-4 py-3">Judul &amp; Nama File</th>
-                <th class="px-4 py-3">Perkara</th>
-                <th class="px-4 py-3">Versi</th>
-                <th class="px-4 py-3">Kerahasiaan</th>
-                <th class="px-4 py-3 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-              ${db.documents.map(d => `
-                <tr>
-                  <td class="px-4 py-3 font-mono text-xs text-navy-700">${esc(d.docNumber)}</td>
-                  <td class="px-4 py-3">
-                    <div class="font-medium text-slate-900">${esc(d.title)}</div>
-                    <div class="text-xs text-slate-400 font-mono flex flex-wrap items-center gap-1.5 mt-0.5">
-                      <span>${esc(d.fileName)}</span>
-                      ${d.fileDataUrl ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-sans text-[10px] font-medium">File Tersedia${d.fileSize ? ' · ' + formatFileSize(d.fileSize) : ''}</span>` : `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-sans text-[10px]">Metadata</span>`}
-                      ${d.sharedToClient !== false && d.confidentiality !== 'internal' ? `<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 font-sans text-[10px] font-medium">Portal Klien</span>` : `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 font-sans text-[10px]">Internal</span>`}
-                    </div>
-                  </td>
-                  <td class="px-4 py-3 text-xs font-mono text-slate-600">${esc(getMatter(d.matterId).number)}</td>
-                  <td class="px-4 py-3 text-xs">v${esc(d.version)}</td>
-                  <td class="px-4 py-3">${statusBadge(d.confidentiality)}</td>
-                  <td class="px-4 py-3 text-right whitespace-nowrap">
-                    <button type="button" onclick="previewDocument(${d.id})" class="p-1.5 rounded text-sky-700 hover:bg-sky-50" title="Lihat Dokumen"><i data-lucide="eye" class="w-3.5 h-3.5"></i></button>
-                    <button type="button" onclick="downloadDocument(${d.id})" class="p-1.5 rounded text-emerald-700 hover:bg-emerald-50" title="Unduh Dokumen"><i data-lucide="download" class="w-3.5 h-3.5"></i></button>
-                    <button type="button" onclick="openEditDocModal(${d.id})" class="p-1.5 rounded text-navy-700 hover:bg-navy-50" title="Edit / Upload"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                    <button type="button" onclick="confirmDeleteRecord('documents', ${d.id}, '${esc(d.docNumber)}')" class="p-1.5 rounded text-rose-600 hover:bg-rose-50" title="Hapus"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-                  </td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
     </div>
   `;
 }
