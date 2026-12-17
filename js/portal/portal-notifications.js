@@ -1,15 +1,35 @@
 // ============================================================================
 // ONESIGNAL & MODE STANDBY PORTAL KLIEN (js/portal/portal-notifications.js)
 // ============================================================================
-function showToast(msg, type = 'success', silentNotif = false) {
+function showNotifPopup(title, message, type = 'info') {
+  const container = document.getElementById('toastContainer');
+  if (!container) return;
   const el = document.createElement('div');
-  el.className = `${type === 'error' ? 'bg-rose-600' : 'bg-navy-800'} text-white text-sm px-4 py-2.5 rounded-lg shadow-lg transition-opacity`;
-  el.textContent = msg;
-  document.getElementById('toastContainer').appendChild(el);
-  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2800);
+  const borderCls = type === 'error' ? 'border-rose-300' : 'border-gold-500/50';
+  const bgCls = type === 'error' ? 'bg-rose-700' : 'bg-navy-900';
+  const titleCls = type === 'error' ? 'text-rose-100' : 'text-gold-500';
+  el.className = `${bgCls} ${borderCls} border text-white px-3.5 py-3 rounded-xl shadow-2xl flex items-start gap-3 transition-all duration-300 max-w-sm`;
+  el.innerHTML = `
+    <img src="assets/logo.png" alt="ACK Law Firm Logo" class="w-9 h-9 rounded-full object-cover bg-white shadow-sm ring-2 ring-white/20 shrink-0 mt-0.5" />
+    <div class="min-w-0 flex-1">
+      <div class="text-[11px] font-bold uppercase tracking-wide ${titleCls} leading-tight">${esc(title)}</div>
+      <div class="text-xs text-white/95 mt-0.5 leading-snug break-words">${esc(message)}</div>
+    </div>
+    <button type="button" aria-label="Tutup notifikasi" class="text-white/60 hover:text-white shrink-0 p-0.5 rounded" onclick="this.parentElement.remove()">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+  `;
+  container.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateY(6px)'; setTimeout(() => el.remove(), 300); }, 4200);
+}
+
+function showToast(msg, type = 'success', silentNotif = false) {
+  const title = type === 'error' ? 'Perhatian — Portal Klien ACK' : 'Portal Klien ACK';
+  showNotifPopup(title, msg, type);
   const skipPrefixes = ['Selamat datang', 'Anda telah keluar', 'Mengunduh'];
   if (!silentNotif && type !== 'error' && !skipPrefixes.some(p => msg.startsWith(p))) {
-    pushNotification('Info Portal Klien ACK', msg, 'update', true);
+    pushNotification('Info Portal Klien ACK', msg, 'update', false);
+    if (isStandbyEnabled()) sendNativeNotification('Info Portal Klien ACK', msg);
   }
 }
 
@@ -100,12 +120,19 @@ function updateNotifUI() {
 function sendNativeNotification(title, body) {
   if (!isStandbyEnabled() || !('Notification' in window) || Notification.permission !== 'granted') return;
   try {
+    const opts = {
+      body,
+      tag: 'ack-portal-notif',
+      renotify: true,
+      icon: 'assets/icon-192.png',
+      badge: 'assets/icon-192.png'
+    };
     if (navigator.serviceWorker && navigator.serviceWorker.controller) {
       navigator.serviceWorker.ready.then(reg => {
-        reg.showNotification(title, { body, tag: 'ack-portal-notif', renotify: true });
+        reg.showNotification(title, opts);
       }).catch(() => {});
     } else {
-      new Notification(title, { body, tag: 'ack-portal-notif' });
+      new Notification(title, opts);
     }
   } catch (e) {}
 }
@@ -124,7 +151,7 @@ function pushNotification(title, message, category = 'info', triggerNative = tru
   });
   saveNotifLog(list);
   updateNotifUI();
-  if (triggerNative) sendNativeNotification(title, message);
+  if (triggerNative) { sendNativeNotification(title, message); showNotifPopup(title, message); }
 }
 
 function computePortalSignature(d) {
@@ -236,12 +263,15 @@ function openNotificationCenter() {
           ? `<div class="p-6 text-center text-xs text-slate-400">Belum ada notifikasi. Aktifkan Mode Standby untuk memantau pembaruan otomatis.</div>`
           : log.map(n => `
             <div class="p-3 ${n.read ? 'bg-white' : 'bg-blue-50/40'} flex items-start justify-between gap-3">
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5">
-                  ${!n.read ? '<span class="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0"></span>' : ''}
-                  <span class="text-xs font-semibold text-navy-900">${esc(n.title)}</span>
+              <div class="flex items-start gap-2.5 min-w-0">
+                <img src="assets/logo.png" alt="ACK Law Firm" class="w-8 h-8 rounded-full object-cover bg-white border border-slate-200 shadow-xs shrink-0" />
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    ${!n.read ? '<span class="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0"></span>' : ''}
+                    <span class="text-xs font-semibold text-navy-900">${esc(n.title)}</span>
+                  </div>
+                  <p class="text-xs text-slate-600 mt-0.5">${esc(n.message)}</p>
                 </div>
-                <p class="text-xs text-slate-600 mt-0.5">${esc(n.message)}</p>
               </div>
               <span class="text-[10px] text-slate-400 shrink-0 whitespace-nowrap">${esc(n.time)}</span>
             </div>
