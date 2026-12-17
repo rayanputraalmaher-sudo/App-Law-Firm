@@ -125,7 +125,7 @@ function sendNativeNotification(title, body) {
       tag: 'ack-portal-notif',
       renotify: true,
       icon: 'assets/icon-192.png',
-      badge: 'assets/badge-96.png'
+      badge: 'assets/badge-96.png?v=2'
     };
     if (navigator.serviceWorker && navigator.serviceWorker.controller) {
       navigator.serviceWorker.ready.then(reg => {
