@@ -67,7 +67,7 @@ function doPost(e) {
       headings: { en: payload.title || 'ACK Law Firm', id: payload.title || 'ACK Law Firm' },
       contents: { en: payload.message || '', id: payload.message || '' },
       chrome_web_icon: 'https://rt009rw012-glitch.github.io/ack-lawfirm-app/assets/icon-192.png',
-      chrome_web_badge: 'https://rt009rw012-glitch.github.io/ack-lawfirm-app/assets/badge-96.png'
+      chrome_web_badge: 'https://rt009rw012-glitch.github.io/ack-lawfirm-app/assets/badge-96.png?v=2'
     };
     if (payload.url) body.url = payload.url;
     if (Array.isArray(payload.targetEmails) && payload.targetEmails.length > 0) {
