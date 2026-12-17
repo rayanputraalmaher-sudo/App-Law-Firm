@@ -135,7 +135,7 @@ function sendNativeNotification(title, body) {
       silent: false,
       vibrate: [250, 120, 250],
       icon: 'assets/icon-192.png',
-      badge: 'assets/icon-192.png'
+      badge: 'assets/badge-96.png'
     };
     if (navigator.serviceWorker && navigator.serviceWorker.controller) {
       navigator.serviceWorker.ready.then(reg => {
