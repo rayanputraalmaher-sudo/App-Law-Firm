@@ -251,8 +251,33 @@ ACK LAW FIRM | ACK & PARTNERS
 ${user.title || 'Advokat / Kuasa Hukum'}`;
 }
 
+const LA_HIDDEN_CLIENTS_KEY = 'ack_la_hidden_client_pills_v1';
+const LA_HIDDEN_OPPOSING_KEY = 'ack_la_hidden_opposing_pills_v1';
+
+function getHiddenClientPills() {
+  try {
+    const raw = localStorage.getItem(LA_HIDDEN_CLIENTS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) { return []; }
+}
+
+function saveHiddenClientPills(list) {
+  try { localStorage.setItem(LA_HIDDEN_CLIENTS_KEY, JSON.stringify(list)); } catch (e) {}
+}
+
+function getHiddenOpposingPills() {
+  try {
+    const raw = localStorage.getItem(LA_HIDDEN_OPPOSING_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) { return []; }
+}
+
+function saveHiddenOpposingPills(list) {
+  try { localStorage.setItem(LA_HIDDEN_OPPOSING_KEY, JSON.stringify(list)); } catch (e) {}
+}
+
 function getAllOpposingPartySuggestions() {
-  const hidden = new Set((db.hiddenOpposingPills || []).map(x => String(x).trim().toLowerCase()));
+  const hidden = new Set(getHiddenOpposingPills().map(x => String(x).trim().toLowerCase()));
   const set = new Set();
   (db.conflicts || []).forEach(c => {
     const val = (c.opposingParty || '').trim();
@@ -266,7 +291,7 @@ function getAllOpposingPartySuggestions() {
 }
 
 function getVisibleLaClients() {
-  const hidden = new Set((db.hiddenClientPills || []).map(x => String(x)));
+  const hidden = new Set(getHiddenClientPills().map(x => String(x)));
   return (db.clients || []).filter(c => !hidden.has(String(c.id)));
 }
 
@@ -281,15 +306,15 @@ function confirmDeleteLaClient(clientId, name) {
     </div>
   `);
   document.getElementById('confirmDelLaClientBtn').addEventListener('click', () => {
-    if (!Array.isArray(db.hiddenClientPills)) db.hiddenClientPills = [];
-    if (!db.hiddenClientPills.some(x => String(x) === String(clientId))) {
-      db.hiddenClientPills.push(String(clientId));
+    const list = getHiddenClientPills();
+    if (!list.some(x => String(x) === String(clientId))) {
+      list.push(String(clientId));
+      saveHiddenClientPills(list);
     }
     const visible = getVisibleLaClients();
     if (String(laState.clientId) === String(clientId)) {
       laState.clientId = visible.length ? String(visible[0].id) : 'custom';
     }
-    saveState();
     closeModal();
     render();
     showToast(`Klien "${name}" dihapus dari pilihan cepat`);
@@ -309,14 +334,14 @@ function removeLaOpposingPill(name) {
     </div>
   `);
   document.getElementById('confirmDelLaOppBtn').addEventListener('click', () => {
-    if (!Array.isArray(db.hiddenOpposingPills)) db.hiddenOpposingPills = [];
-    if (!db.hiddenOpposingPills.some(x => String(x).toLowerCase() === target.toLowerCase())) {
-      db.hiddenOpposingPills.push(target);
+    const list = getHiddenOpposingPills();
+    if (!list.some(x => String(x).toLowerCase() === target.toLowerCase())) {
+      list.push(target);
+      saveHiddenOpposingPills(list);
     }
     if ((laState.opposingParty || '').trim().toLowerCase() === target.toLowerCase()) {
       laState.opposingParty = '';
     }
-    saveState();
     closeModal();
     render();
     showToast(`Pihak lawan "${target}" dihapus dari pilihan cepat`);
