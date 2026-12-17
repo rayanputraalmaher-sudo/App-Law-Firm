@@ -252,15 +252,84 @@ ${user.title || 'Advokat / Kuasa Hukum'}`;
 }
 
 function getAllOpposingPartySuggestions() {
+  const hidden = new Set((db.hiddenOpposingPills || []).map(x => String(x).trim().toLowerCase()));
   const set = new Set();
-  (db.conflicts || []).forEach(c => { if (c.opposingParty) set.add(c.opposingParty.trim()); });
-  (db.matters || []).forEach(m => { if (m.opposingParty) set.add(m.opposingParty.trim()); });
+  (db.conflicts || []).forEach(c => {
+    const val = (c.opposingParty || '').trim();
+    if (val && !hidden.has(val.toLowerCase())) set.add(val);
+  });
+  (db.matters || []).forEach(m => {
+    const val = (m.opposingParty || '').trim();
+    if (val && !hidden.has(val.toLowerCase())) set.add(val);
+  });
   return Array.from(set);
+}
+
+function getVisibleLaClients() {
+  const hidden = new Set((db.hiddenClientPills || []).map(x => String(x)));
+  return (db.clients || []).filter(c => !hidden.has(String(c.id)));
+}
+
+function confirmDeleteLaClient(clientId, name) {
+  openModal('Hapus Pilihan Klien', `
+    <div class="space-y-4">
+      <p class="text-slate-700 text-sm">Hapus <b>${esc(name)}</b> dari pilihan cepat Analisis Hukum &amp; Somasi? (Data klien di menu <b>Klien &amp; Cek Konflik</b> tetap aman dan tidak terhapus.)</p>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-medium">Batal</button>
+        <button type="button" id="confirmDelLaClientBtn" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Ya, Hapus</button>
+      </div>
+    </div>
+  `);
+  document.getElementById('confirmDelLaClientBtn').addEventListener('click', () => {
+    if (!Array.isArray(db.hiddenClientPills)) db.hiddenClientPills = [];
+    if (!db.hiddenClientPills.some(x => String(x) === String(clientId))) {
+      db.hiddenClientPills.push(String(clientId));
+    }
+    const visible = getVisibleLaClients();
+    if (String(laState.clientId) === String(clientId)) {
+      laState.clientId = visible.length ? String(visible[0].id) : 'custom';
+    }
+    saveState();
+    closeModal();
+    render();
+    showToast(`Klien "${name}" dihapus dari pilihan cepat`);
+  });
+}
+
+function removeLaOpposingPill(name) {
+  const target = (name || '').trim();
+  if (!target) return;
+  openModal('Hapus Pilihan Pihak Lawan', `
+    <div class="space-y-4">
+      <p class="text-slate-700 text-sm">Hapus <b>${esc(target)}</b> dari daftar pilihan cepat Pihak Lawan? (Data perkara &amp; cek konflik tetap aman.)</p>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-medium">Batal</button>
+        <button type="button" id="confirmDelLaOppBtn" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Ya, Hapus</button>
+      </div>
+    </div>
+  `);
+  document.getElementById('confirmDelLaOppBtn').addEventListener('click', () => {
+    if (!Array.isArray(db.hiddenOpposingPills)) db.hiddenOpposingPills = [];
+    if (!db.hiddenOpposingPills.some(x => String(x).toLowerCase() === target.toLowerCase())) {
+      db.hiddenOpposingPills.push(target);
+    }
+    if ((laState.opposingParty || '').trim().toLowerCase() === target.toLowerCase()) {
+      laState.opposingParty = '';
+    }
+    saveState();
+    closeModal();
+    render();
+    showToast(`Pihak lawan "${target}" dihapus dari pilihan cepat`);
+  });
 }
 
 function renderLegalAnalysis() {
   if (!laState.clientId && db.clients.length > 0) {
     laState.clientId = String(db.clients[0].id);
+  }
+  const visibleLaClients = getVisibleLaClients();
+  if (laState.clientId !== 'custom' && !visibleLaClients.some(c => String(c.id) === String(laState.clientId))) {
+    laState.clientId = visibleLaClients.length ? String(visibleLaClients[0].id) : 'custom';
   }
   const analysis = generateLegalAnalysisOutput();
   const somasiDraft = buildSomasiDraft(analysis);
@@ -293,18 +362,22 @@ function renderLegalAnalysis() {
           <div class="space-y-2.5 bg-slate-50/70 p-4 rounded-xl border border-slate-200">
             <label class="block text-xs font-bold uppercase tracking-wider text-navy-800">1. Pilih Klien (Klik Nama Klien)</label>
             <div class="flex flex-wrap gap-1.5" id="laClientPills">
-              ${db.clients.map(c => `
-                <button type="button" onclick="selectLaClient('${c.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium border transition ${String(laState.clientId) === String(c.id) ? 'bg-navy-700 text-white border-navy-700 shadow-xs' : 'bg-white text-slate-700 border-slate-300 hover:border-navy-400'}">
-                  ${esc(c.name)}
-                </button>
-              `).join('')}
-              <button type="button" onclick="selectLaClient('custom')" class="px-2.5 py-1 rounded-lg text-xs font-medium border transition ${laState.clientId === 'custom' ? 'bg-navy-700 text-white border-navy-700' : 'bg-white text-slate-600 border-dashed border-slate-300 hover:border-navy-400'}">
+              ${visibleLaClients.map(c => {
+                const isSel = String(laState.clientId) === String(c.id);
+                const safeName = esc(c.name).replace(/'/g, "\\'");
+                return `
+                <span data-client-chip="${c.id}" class="inline-flex items-center rounded-lg text-xs font-medium border transition overflow-hidden ${isSel ? 'bg-navy-700 text-white border-navy-700 shadow-xs' : 'bg-white text-slate-700 border-slate-300 hover:border-navy-400'}">
+                  <button type="button" data-select-client="${c.id}" onclick="selectLaClient('${c.id}')" class="px-2.5 py-1 text-left">${esc(c.name)}</button>
+                  <button type="button" onclick="confirmDeleteLaClient('${c.id}', '${safeName}')" aria-label="Hapus klien ${esc(c.name)}" title="Hapus klien" class="pr-2 pl-1 py-1 ${isSel ? 'text-white/75 hover:text-white' : 'text-slate-400 hover:text-rose-600'} transition">&times;</button>
+                </span>`;
+              }).join('')}
+              <button type="button" data-select-client="custom" onclick="selectLaClient('custom')" class="px-2.5 py-1 rounded-lg text-xs font-medium border transition ${laState.clientId === 'custom' ? 'bg-navy-700 text-white border-navy-700' : 'bg-white text-slate-600 border-dashed border-slate-300 hover:border-navy-400'}">
                 + Klien Lainnya
               </button>
             </div>
             <div class="pt-1">
               <select id="laClientId" onchange="selectLaClient(this.value)" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg">
-                ${db.clients.map(c => `<option value="${c.id}" ${String(laState.clientId) === String(c.id) ? 'selected' : ''}>${esc(c.code)} — ${esc(c.name)}</option>`).join('')}
+                ${visibleLaClients.map(c => `<option value="${c.id}" ${String(laState.clientId) === String(c.id) ? 'selected' : ''}>${esc(c.code)} — ${esc(c.name)}</option>`).join('')}
                 <option value="custom" ${laState.clientId === 'custom' ? 'selected' : ''}>+ Input Manual Nama Klien Baru</option>
               </select>
             </div>
@@ -317,11 +390,15 @@ function renderLegalAnalysis() {
           <div class="space-y-2.5 bg-slate-50/70 p-4 rounded-xl border border-slate-200">
             <label class="block text-xs font-bold uppercase tracking-wider text-rose-800">2. Pilih Pihak Lawan (Klik atau Ketik)</label>
             <div class="flex flex-wrap gap-1.5" id="laOpposingPills">
-              ${opposingSuggestions.map(op => `
-                <button type="button" onclick="selectLaOpposing('${esc(op).replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg text-xs font-medium border transition ${laState.opposingParty.trim().toLowerCase() === op.toLowerCase() ? 'bg-rose-700 text-white border-rose-700 shadow-xs' : 'bg-white text-slate-700 border-slate-300 hover:border-rose-400'}">
-                  ${esc(op)}
-                </button>
-              `).join('')}
+              ${opposingSuggestions.length === 0 ? '<span class="text-xs text-slate-400 italic">Belum ada pilihan tersimpan. Ketik nama pihak lawan di bawah.</span>' : opposingSuggestions.map(op => {
+                const isSel = laState.opposingParty.trim().toLowerCase() === op.toLowerCase();
+                const safeOp = esc(op).replace(/'/g, "\\'");
+                return `
+                <span data-opposing-chip="${esc(op)}" class="inline-flex items-center rounded-lg text-xs font-medium border transition overflow-hidden ${isSel ? 'bg-rose-700 text-white border-rose-700 shadow-xs' : 'bg-white text-slate-700 border-slate-300 hover:border-rose-400'}">
+                  <button type="button" data-select-opposing="${esc(op)}" onclick="selectLaOpposing('${safeOp}')" class="px-2.5 py-1 text-left">${esc(op)}</button>
+                  <button type="button" onclick="removeLaOpposingPill('${safeOp}')" aria-label="Hapus pihak lawan ${esc(op)}" title="Hapus pihak lawan" class="pr-2 pl-1 py-1 ${isSel ? 'text-white/75 hover:text-white' : 'text-slate-400 hover:text-rose-600'} transition">&times;</button>
+                </span>`;
+              }).join('')}
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
               <input id="laOpposingParty" type="text" value="${esc(laState.opposingParty)}" oninput="laState.opposingParty=this.value; updateAnalysisPanels(false)" placeholder="Nama Pihak Lawan..." class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg" />
@@ -469,10 +546,17 @@ function selectLaClient(clientId) {
   const customWrap = document.getElementById('laClientCustomWrap');
   if (customWrap) customWrap.classList.toggle('hidden', laState.clientId !== 'custom');
 
-  document.querySelectorAll('#laClientPills button').forEach(btn => {
-    const isSel = btn.getAttribute('onclick')?.includes(`'${laState.clientId}'`);
-    btn.className = `px-2.5 py-1 rounded-lg text-xs font-medium border transition ${isSel ? 'bg-navy-700 text-white border-navy-700 shadow-xs' : 'bg-white text-slate-700 border-slate-300 hover:border-navy-400'}`;
+  document.querySelectorAll('#laClientPills [data-client-chip]').forEach(chip => {
+    const isSel = chip.getAttribute('data-client-chip') === laState.clientId;
+    chip.className = `inline-flex items-center rounded-lg text-xs font-medium border transition overflow-hidden ${isSel ? 'bg-navy-700 text-white border-navy-700 shadow-xs' : 'bg-white text-slate-700 border-slate-300 hover:border-navy-400'}`;
+    const delBtn = chip.querySelectorAll('button')[1];
+    if (delBtn) delBtn.className = `pr-2 pl-1 py-1 ${isSel ? 'text-white/75 hover:text-white' : 'text-slate-400 hover:text-rose-600'} transition`;
   });
+  const customBtn = document.querySelector('#laClientPills [data-select-client="custom"]');
+  if (customBtn) {
+    const isCustom = laState.clientId === 'custom';
+    customBtn.className = `px-2.5 py-1 rounded-lg text-xs font-medium border transition ${isCustom ? 'bg-navy-700 text-white border-navy-700' : 'bg-white text-slate-600 border-dashed border-slate-300 hover:border-navy-400'}`;
+  }
   updateAnalysisPanels(false);
 }
 
@@ -481,9 +565,11 @@ function selectLaOpposing(name) {
   const inp = document.getElementById('laOpposingParty');
   if (inp) inp.value = name;
 
-  document.querySelectorAll('#laOpposingPills button').forEach(btn => {
-    const isSel = btn.textContent.trim().toLowerCase() === name.toLowerCase();
-    btn.className = `px-2.5 py-1 rounded-lg text-xs font-medium border transition ${isSel ? 'bg-rose-700 text-white border-rose-700 shadow-xs' : 'bg-white text-slate-700 border-slate-300 hover:border-rose-400'}`;
+  document.querySelectorAll('#laOpposingPills [data-opposing-chip]').forEach(chip => {
+    const isSel = (chip.getAttribute('data-opposing-chip') || '').trim().toLowerCase() === name.trim().toLowerCase();
+    chip.className = `inline-flex items-center rounded-lg text-xs font-medium border transition overflow-hidden ${isSel ? 'bg-rose-700 text-white border-rose-700 shadow-xs' : 'bg-white text-slate-700 border-slate-300 hover:border-rose-400'}`;
+    const delBtn = chip.querySelectorAll('button')[1];
+    if (delBtn) delBtn.className = `pr-2 pl-1 py-1 ${isSel ? 'text-white/75 hover:text-white' : 'text-slate-400 hover:text-rose-600'} transition`;
   });
   updateAnalysisPanels(false);
 }
