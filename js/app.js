@@ -127,6 +127,30 @@ function render() {
 
 // --- Interactive Actions & Modals ---
 
+const DELETED_RECORDS_KEY = 'ack_deleted_records_v1';
+
+function getDeletedRecordsMap() {
+  try {
+    const raw = localStorage.getItem(DELETED_RECORDS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) { return {}; }
+}
+
+function markRecordDeleted(collection, id) {
+  try {
+    const map = getDeletedRecordsMap();
+    if (!Array.isArray(map[collection])) map[collection] = [];
+    if (!map[collection].some(x => String(x) === String(id))) {
+      map[collection].push(String(id));
+    }
+    localStorage.setItem(DELETED_RECORDS_KEY, JSON.stringify(map));
+  } catch (e) {}
+}
+
+function clearDeletedRecordsMap() {
+  try { localStorage.removeItem(DELETED_RECORDS_KEY); } catch (e) {}
+}
+
 function confirmDeleteRecord(collection, id, label) {
   openModal('Konfirmasi Hapus Data', `
     <div class="space-y-4">
@@ -138,7 +162,9 @@ function confirmDeleteRecord(collection, id, label) {
     </div>
   `);
   document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
-    db[collection] = db[collection].filter(item => item.id !== id);
+    db[collection] = db[collection].filter(item => String(item.id) !== String(id));
+    markRecordDeleted(collection, id);
+    if (typeof deleteFromSheet === 'function') deleteFromSheet(collection, id);
     saveState();
     closeModal();
     render();
@@ -175,6 +201,11 @@ document.getElementById('exportJsonBtn').addEventListener('click', () => {
   showToast('Data JSON berhasil diekspor');
 });
 document.getElementById('resetDataBtn').addEventListener('click', () => {
+  clearDeletedRecordsMap();
+  try {
+    localStorage.removeItem('ack_la_hidden_client_pills_v1');
+    localStorage.removeItem('ack_la_hidden_opposing_pills_v1');
+  } catch (e) {}
   db = getSeedData();
   saveState();
   render();

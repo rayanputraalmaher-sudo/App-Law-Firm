@@ -87,6 +87,16 @@ function doPost(e) {
   }
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(TABS[payload.tab]);
   if (!sheet) throw new Error('Tab tidak ditemukan');
+  if (payload.action === 'delete') {
+    const targetId = String(payload.id);
+    const values = sheet.getDataRange().getValues();
+    for (let i = values.length - 1; i >= 1; i--) {
+      if (String(values[i][0]) === targetId) {
+        sheet.deleteRow(i + 1);
+      }
+    }
+    return ContentService.createTextOutput(JSON.stringify({ status: 'deleted', id: targetId })).setMimeType(ContentService.MimeType.JSON);
+  }
   sheet.appendRow(payload.row);
   return ContentService.createTextOutput(JSON.stringify({ status: 'ok' })).setMimeType(ContentService.MimeType.JSON);
 }`;
@@ -182,6 +192,14 @@ function doPost(e) {
         const raw = await res.json();
         const prevSig = computeDbSignature(db);
         const nextDb = mapSheetDataToDb(raw);
+        // Hormati daftar data yang sudah dihapus lokal agar tidak muncul kembali saat sync/refresh
+        const deletedMap = typeof getDeletedRecordsMap === 'function' ? getDeletedRecordsMap() : {};
+        Object.keys(deletedMap).forEach(col => {
+          const ids = new Set((deletedMap[col] || []).map(String));
+          if (Array.isArray(nextDb[col]) && ids.size) {
+            nextDb[col] = nextDb[col].filter(item => !ids.has(String(item.id)));
+          }
+        });
         const nextSig = computeDbSignature(nextDb);
         db = nextDb;
         saveState();
@@ -209,6 +227,19 @@ function doPost(e) {
       } catch (err) {
         showToast('Tersimpan lokal, gagal kirim ke Google Sheet.', 'error');
       }
+    }
+
+    async function deleteFromSheet(tabKey, id) {
+      const url = getSheetUrl();
+      if (!url) return;
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'delete', tab: tabKey, id: id })
+        });
+      } catch (err) {}
     }
 
     function copyAppsScript() {
