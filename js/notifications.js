@@ -161,7 +161,7 @@ function pushNotification(title, message, category = 'info', triggerNative = tru
   });
   saveNotifLog(list);
   updateNotifUI();
-  if (triggerNative) { playNotifSound(); sendNativeNotification(title, message); }
+  if (triggerNative) { playNotifSound(); sendNativeNotification(title, message); showNotifPopup(title, message); }
 }
 
 function computeDbSignature(d) {
@@ -262,9 +262,12 @@ function openNotificationCenter() {
       <div class="divide-y divide-slate-100 max-h-72 overflow-y-auto border border-slate-200 rounded-lg">
         ${log.length === 0 ? '<div class="p-6 text-center text-xs text-slate-400">Belum ada notifikasi perubahan.</div>' : log.map(n => `
           <div class="p-3 ${n.read ? 'bg-white' : 'bg-sky-50/60'} flex items-start justify-between gap-3">
-            <div>
-              <div class="text-xs font-semibold text-slate-900">${esc(n.title)} ${!n.read ? '<span class="ml-1 inline-block w-1.5 h-1.5 rounded-full bg-rose-500"></span>' : ''}</div>
-              <div class="text-xs text-slate-600 mt-0.5">${esc(n.message)}</div>
+            <div class="flex items-start gap-2.5 min-w-0">
+              <img src="assets/logo.png" alt="ACK Law Firm" class="w-8 h-8 rounded-full object-cover bg-white border border-slate-200 shadow-xs shrink-0" />
+              <div class="min-w-0">
+                <div class="text-xs font-semibold text-slate-900">${esc(n.title)} ${!n.read ? '<span class="ml-1 inline-block w-1.5 h-1.5 rounded-full bg-rose-500"></span>' : ''}</div>
+                <div class="text-xs text-slate-600 mt-0.5">${esc(n.message)}</div>
+              </div>
             </div>
             <div class="text-[10px] text-slate-400 whitespace-nowrap">${esc(n.time)}</div>
           </div>
@@ -274,16 +277,35 @@ function openNotificationCenter() {
   `);
 }
 
-function showToast(msg, type = 'success', silentNotif = false) {
+function showNotifPopup(title, message, type = 'info') {
+  const container = document.getElementById('toastContainer');
+  if (!container) return;
   const el = document.createElement('div');
-  const color = type === 'error' ? 'bg-rose-600' : 'bg-navy-800';
-  el.className = `${color} text-white text-sm px-4 py-2.5 rounded-lg shadow-lg flex items-center gap-2 transition-opacity`;
-  el.textContent = msg;
-  document.getElementById('toastContainer').appendChild(el);
-  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2800);
+  const borderCls = type === 'error' ? 'border-rose-300' : 'border-gold-500/50';
+  const bgCls = type === 'error' ? 'bg-rose-700' : 'bg-navy-900';
+  const titleCls = type === 'error' ? 'text-rose-100' : 'text-gold-500';
+  el.className = `${bgCls} ${borderCls} border text-white px-3.5 py-3 rounded-xl shadow-2xl flex items-start gap-3 transition-all duration-300 max-w-sm`;
+  el.innerHTML = `
+    <img src="assets/logo.png" alt="ACK Law Firm Logo" class="w-9 h-9 rounded-full object-cover bg-white shadow-sm ring-2 ring-white/20 shrink-0 mt-0.5" />
+    <div class="min-w-0 flex-1">
+      <div class="text-[11px] font-bold uppercase tracking-wide ${titleCls} leading-tight">${esc(title)}</div>
+      <div class="text-xs text-white/95 mt-0.5 leading-snug break-words">${esc(message)}</div>
+    </div>
+    <button type="button" aria-label="Tutup notifikasi" class="text-white/60 hover:text-white shrink-0 p-0.5 rounded" onclick="this.parentElement.remove()">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+  `;
+  container.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateY(6px)'; setTimeout(() => el.remove(), 300); }, 4200);
+}
+
+function showToast(msg, type = 'success', silentNotif = false) {
+  const title = type === 'error' ? 'Perhatian — ACK Law Firm' : 'ACK Law Firm';
+  showNotifPopup(title, msg, type);
   const skipPrefixes = ['Selamat datang', 'Anda telah keluar', 'Menyinkronkan', 'Mode Lokal', 'Kode Apps Script', 'Data JSON', 'Mengunduh'];
   if (!silentNotif && type !== 'error' && !skipPrefixes.some(p => msg.startsWith(p))) {
-    pushNotification('Info Perubahan ACK Law Firm', msg, 'update', true);
+    pushNotification('Info Perubahan ACK Law Firm', msg, 'update', false);
+    if (isStandbyEnabled()) { playNotifSound(); sendNativeNotification('Info Perubahan ACK Law Firm', msg); }
     sendOneSignalPush('ACK Law Firm — Pembaruan', msg);
   }
 }
