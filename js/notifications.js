@@ -229,7 +229,7 @@ function openNotificationCenter() {
   const active = isStandbyEnabled();
   openModal('Pusat Notifikasi & Mode Standby', `
     <div class="space-y-4">
-      <div class="hidden p-3 bg-sky-50/70 border border-sky-200 rounded-lg space-y-2">
+      <div class="hidden p-3 bg-sky-50/70 border border-sky-200 rounded-lg space-y-2" style="display:none">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="font-semibold text-navy-900 text-xs">Push Notification HP (OneSignal — Aktif Saat Aplikasi Tertutup)</div>
           <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold border ${getOneSignalAppId() ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'}">${getOneSignalAppId() ? 'App ID Terpasang' : 'Belum Diatur'}</span>
