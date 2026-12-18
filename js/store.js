@@ -173,6 +173,41 @@ function getClient(id) { return db.clients.find(c => c.id === Number(id)) || { n
 function getLawyer(id) { return db.lawyers.find(l => l.id === Number(id)) || { name: '-', rate: 0 }; }
 function getMatter(id) { return db.matters.find(m => m.id === Number(id)) || { number: '-', title: '-' }; }
 
+const STATUS_LABELS_ID = {
+  active: 'Aktif',
+  intake: 'Penerimaan Awal',
+  on_hold: 'Ditunda',
+  closed_won: 'Selesai (Menang)',
+  clear: 'Aman',
+  potential_conflict: 'Potensi Konflik',
+  blocked: 'Diblokir',
+  scheduled: 'Terjadwal',
+  completed: 'Selesai',
+  todo: 'Belum Dikerjakan',
+  in_progress: 'Sedang Dikerjakan',
+  review: 'Ditinjau',
+  done: 'Selesai',
+  unbilled: 'Belum Ditagih',
+  billed: 'Sudah Ditagih',
+  written_off: 'Dihapusbukukan',
+  draft: 'Draf',
+  sent: 'Terkirim',
+  partial: 'Dibayar Sebagian',
+  paid: 'Lunas',
+  overdue: 'Jatuh Tempo',
+  urgent: 'Mendesak',
+  high: 'Tinggi',
+  medium: 'Sedang',
+  low: 'Rendah',
+  internal: 'Internal',
+  confidential: 'Rahasia',
+  public: 'Umum'
+};
+
+function statusLabel(status) {
+  return STATUS_LABELS_ID[status] || String(status).replace(/_/g, ' ');
+}
+
 function statusBadge(status) {
   const map = {
     active: 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -200,7 +235,7 @@ function statusBadge(status) {
     medium: 'bg-sky-50 text-sky-700 border-sky-200'
   };
   const cls = map[status] || 'bg-slate-100 text-slate-700 border-slate-200';
-  return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${cls}">${esc(String(status).replace(/_/g, ' '))}</span>`;
+  return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${cls}">${esc(statusLabel(status))}</span>`;
 }
 
 
