@@ -198,13 +198,13 @@ function openAddExpenseModal() {
 function openEditTimeModal(id) {
   const te = db.timeEntries.find(x => x.id === id);
   if (!te) return;
-  openModal('Edit Time Entry', `
+  openModal('Edit Catatan Jam Kerja', `
     <form id="editTimeForm" class="space-y-3">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div><label class="block text-xs font-medium mb-1">Durasi (Menit)</label><input name="durationMins" type="number" min="15" step="15" value="${te.durationMins}" required class="w-full border border-slate-300 rounded-lg px-3 py-2" /></div>
         <div><label class="block text-xs font-medium mb-1">Status Tagihan</label>
           <select name="status" class="w-full border border-slate-300 rounded-lg px-3 py-2">
-            ${['unbilled','billed','written_off'].map(st => `<option value="${st}" ${te.status===st?'selected':''}>${st}</option>`).join('')}
+            ${['unbilled','billed','written_off'].map(st => `<option value="${st}" ${te.status===st?'selected':''}>${esc(statusLabel(st))}</option>`).join('')}
           </select>
         </div>
       </div>

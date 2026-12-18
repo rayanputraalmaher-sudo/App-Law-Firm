@@ -194,7 +194,7 @@ function openEditInvoiceModal(id) {
         <div><label class="block text-xs font-medium mb-1">Jatuh Tempo</label><input name="dueDate" type="date" value="${esc(inv.dueDate)}" required class="w-full border border-slate-300 rounded-lg px-3 py-2" /></div>
         <div><label class="block text-xs font-medium mb-1">Status</label>
           <select name="status" class="w-full border border-slate-300 rounded-lg px-3 py-2">
-            ${['draft','sent','partial','paid','overdue'].map(st => `<option value="${st}" ${inv.status===st?'selected':''}>${st}</option>`).join('')}
+            ${['draft','sent','partial','paid','overdue'].map(st => `<option value="${st}" ${inv.status===st?'selected':''}>${esc(statusLabel(st))}</option>`).join('')}
           </select>
         </div>
       </div>
