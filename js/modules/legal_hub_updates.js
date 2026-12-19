@@ -189,9 +189,12 @@ function getFilteredHubItems() {
     );
   }
   if (hubState.contentType === 'jurisprudence') {
-    return SEED_JURISPRUDENCE.filter(j =>
-      matchDom(j.area) && (!q || j.no.toLowerCase().includes(q) || j.rule.toLowerCase().includes(q) || j.summary.toLowerCase().includes(q) || j.area.toLowerCase().includes(q))
-    );
+    return SEED_JURISPRUDENCE
+      .filter(j =>
+        matchDom(j.area) && (!q || j.no.toLowerCase().includes(q) || j.rule.toLowerCase().includes(q) || j.summary.toLowerCase().includes(q) || j.area.toLowerCase().includes(q))
+      )
+      .slice()
+      .sort((a, b) => (b.year || 0) - (a.year || 0));
   }
   if (hubState.contentType === 'glossary') {
     return LEGAL_GLOSSARY_TERMS.filter(g =>
@@ -284,7 +287,7 @@ function buildHubBodyHtml(inModal) {
                 <div class="flex items-center justify-between pt-1 gap-2">
                   <span class="text-[11px] text-slate-500">${esc(item.summary)}</span>
                   <div class="flex items-center gap-3 shrink-0">
-                    <a href="${esc(jurUrl)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-emerald-700 hover:underline">Buka Direktori MA ↗</a>
+                    <a href="${esc(jurUrl)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-emerald-700 hover:underline">${item.sourceUrl ? 'Buka Sumber Resmi ↗' : 'Cari di Direktori MA ↗'}</a>
                     <button type="button" onclick="copyPlainText('${esc(copyTxt).replace(/'/g, "\\'")}')" class="text-[11px] font-semibold text-navy-700 hover:underline">Salin</button>
                   </div>
                 </div>
@@ -430,6 +433,8 @@ function renderAiCrossSourceResultsHtml(query) {
         </div>
       </div>
 
+      <div id="aiLiveTermAnswer">${renderAiLiveTermPanelHtml(q)}</div>
+
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <!-- Regulasi & Pasal Terbaru -->
         <div class="space-y-2">
@@ -458,7 +463,7 @@ function renderAiCrossSourceResultsHtml(query) {
             <div class="p-2.5 rounded-lg bg-white border border-slate-200 space-y-1">
               <div class="font-semibold text-navy-900">${esc(j.no)} <span class="text-[10px] text-amber-700">(${esc(j.area)})</span></div>
               <div class="text-[11px] text-slate-700">${esc(j.rule)}</div>
-              <a href="https://putusan3.mahkamahagung.go.id/search.html?q=${encodeURIComponent(j.no)}" target="_blank" rel="noopener noreferrer" class="inline-block text-[11px] font-semibold text-emerald-700 hover:underline">Buka Putusan Asli ↗</a>
+              <a href="${esc(j.sourceUrl || 'https://putusan3.mahkamahagung.go.id/search.html?q=' + encodeURIComponent(j.no))}" target="_blank" rel="noopener noreferrer" class="inline-block text-[11px] font-semibold text-emerald-700 hover:underline">${j.sourceUrl ? 'Buka Sumber Resmi ↗' : 'Cari di Direktori MA ↗'}</a>
             </div>
           `).join('')}
           ${glossary.map(g => `
@@ -477,6 +482,135 @@ function renderAiCrossSourceResultsHtml(query) {
   `;
 }
 
+const aiLegalTermCache = {};
+let aiLegalTermReqSeq = 0;
+
+function renderAiLiveTermPanelHtml(query) {
+  const q = String(query || '').trim();
+  if (!q) return '';
+  const key = q.toLowerCase();
+  const cached = aiLegalTermCache[key];
+
+  if (!cached || cached.status === 'loading') {
+    return `
+      <div class="p-3 rounded-lg bg-white border border-indigo-200 space-y-1">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-bold text-indigo-900">Penjelasan AI / Ensiklopedia Hukum</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">Mencari...</span>
+        </div>
+        <div class="text-[11px] text-slate-600">Sedang mencari penjelasan untuk istilah <b>"${esc(q)}"</b> dari sumber ensiklopedia hukum...</div>
+      </div>`;
+  }
+
+  if (cached.status === 'ok') {
+    const copyTxt = `${cached.title}: ${cached.extract}`;
+    return `
+      <div class="p-3 rounded-lg bg-white border border-indigo-200 space-y-1.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="font-bold text-indigo-900">Penjelasan AI: ${esc(cached.title)}</div>
+          <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Sumber Terbuka</span>
+        </div>
+        <p class="text-[11.5px] text-slate-700 leading-relaxed">${esc(cached.extract)}</p>
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <span class="text-[10px] text-slate-500">Sumber: ${esc(cached.source || 'Wikipedia Bahasa Indonesia')}</span>
+          <div class="flex items-center gap-3 shrink-0">
+            ${cached.url ? `<a href="${esc(cached.url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-emerald-700 hover:underline">Baca Lengkap ↗</a>` : ''}
+            <button type="button" onclick="copyPlainText('${esc(copyTxt).replace(/'/g, "\\'")}')" class="text-[11px] font-semibold text-navy-700 hover:underline">Salin</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  return `
+    <div class="p-3 rounded-lg bg-white border border-amber-200 space-y-1">
+      <div class="font-bold text-amber-900">Penjelasan AI untuk "${esc(q)}"</div>
+      <div class="text-[11px] text-slate-600">${esc(cached.message || 'Belum ditemukan ringkasan ensiklopedia langsung. Silakan buka tautan resmi JDIH BPK RI, Putusan MA RI, Hukumonline, atau Google Scholar di atas.')}</div>
+    </div>`;
+}
+
+async function fetchAiLegalTermSummary(query) {
+  const q = String(query || '').trim();
+  if (!q) return;
+  const key = q.toLowerCase();
+
+  // Reuse cache if already resolved
+  if (aiLegalTermCache[key] && aiLegalTermCache[key].status === 'ok') {
+    const panel = document.getElementById('aiLiveTermAnswer');
+    if (panel) panel.innerHTML = renderAiLiveTermPanelHtml(q);
+    return;
+  }
+
+  const reqId = ++aiLegalTermReqSeq;
+  aiLegalTermCache[key] = { status: 'loading' };
+  const panelInit = document.getElementById('aiLiveTermAnswer');
+  if (panelInit) panelInit.innerHTML = renderAiLiveTermPanelHtml(q);
+
+  try {
+    // 1. Try direct Wikipedia Indonesia summary
+    const directRes = await fetch(`https://id.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(q)}`);
+    if (directRes.ok) {
+      const data = await directRes.json();
+      if (data && data.extract && data.type !== 'disambiguation') {
+        aiLegalTermCache[key] = {
+          status: 'ok',
+          title: data.title || q,
+          extract: data.extract,
+          url: data.content_urls?.desktop?.page || '',
+          source: 'Wikipedia Bahasa Indonesia'
+        };
+        if (reqId === aiLegalTermReqSeq) {
+          const panel = document.getElementById('aiLiveTermAnswer');
+          if (panel) panel.innerHTML = renderAiLiveTermPanelHtml(q);
+        }
+        return;
+      }
+    }
+
+    // 2. Fallback: search Wikipedia Indonesia with legal context
+    const searchUrl = `https://id.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q + ' hukum')}&srlimit=3&utf8=&format=json&origin=*`;
+    const searchRes = await fetch(searchUrl);
+    if (searchRes.ok) {
+      const searchData = await searchRes.json();
+      const firstHit = searchData?.query?.search?.[0];
+      if (firstHit && firstHit.title) {
+        const hitRes = await fetch(`https://id.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(firstHit.title)}`);
+        if (hitRes.ok) {
+          const hitData = await hitRes.json();
+          if (hitData && hitData.extract) {
+            aiLegalTermCache[key] = {
+              status: 'ok',
+              title: hitData.title || firstHit.title,
+              extract: hitData.extract,
+              url: hitData.content_urls?.desktop?.page || '',
+              source: 'Wikipedia Bahasa Indonesia'
+            };
+            if (reqId === aiLegalTermReqSeq) {
+              const panel = document.getElementById('aiLiveTermAnswer');
+              if (panel) panel.innerHTML = renderAiLiveTermPanelHtml(q);
+            }
+            return;
+          }
+        }
+      }
+    }
+
+    aiLegalTermCache[key] = {
+      status: 'empty',
+      message: 'Ringkasan ensiklopedia belum ditemukan untuk istilah ini. Gunakan tombol JDIH BPK RI, Putusan MA RI, Hukumonline, atau Google Scholar di atas untuk menelusuri sumber resmi.'
+    };
+  } catch (err) {
+    aiLegalTermCache[key] = {
+      status: 'empty',
+      message: 'Gagal memuat ringkasan daring (koneksi terbatas atau offline). Gunakan hasil lokal di bawah atau buka tautan JDIH BPK RI / Putusan MA RI / Hukumonline di atas.'
+    };
+  }
+
+  if (reqId === aiLegalTermReqSeq) {
+    const panel = document.getElementById('aiLiveTermAnswer');
+    if (panel) panel.innerHTML = renderAiLiveTermPanelHtml(q);
+  }
+}
+
 function executeHubAiSearch(inModal) {
   const inp = document.getElementById('hubSearchInput');
   if (inp) hubState.search = inp.value;
@@ -488,6 +622,9 @@ function executeHubAiSearch(inModal) {
     const doc = parser.parseFromString(buildHubBodyHtml(inModal), 'text/html');
     const freshList = doc.getElementById('hubResultsList');
     if (freshList) listEl.innerHTML = freshList.innerHTML;
+  }
+  if (String(hubState.search || '').trim()) {
+    fetchAiLegalTermSummary(hubState.search);
   }
   showToast('Pencarian AI lintas sumber hukum selesai');
 }
