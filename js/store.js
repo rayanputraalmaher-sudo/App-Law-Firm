@@ -267,6 +267,65 @@ function readDocFileAsDataUrl(file) {
 
 
 
+// ============================================================================
+// MASTER KOP SURAT & FOOTER (.docx) + STANDAR BAKU DOKUMEN PROFESIONAL
+// ============================================================================
+const MASTER_LETTERHEAD_KEY = 'ack_master_letterhead_v1';
+
+function getMasterLetterheadConfig() {
+  try {
+    const raw = localStorage.getItem(MASTER_LETTERHEAD_KEY);
+    if (!raw) return { enabled: false, fileName: '', fileSize: 0, uploadedAt: '', dataBase64: '' };
+    const parsed = JSON.parse(raw);
+    return {
+      enabled: !!parsed.enabled,
+      fileName: parsed.fileName || '',
+      fileSize: Number(parsed.fileSize || 0),
+      uploadedAt: parsed.uploadedAt || '',
+      dataBase64: parsed.dataBase64 || ''
+    };
+  } catch (e) {
+    return { enabled: false, fileName: '', fileSize: 0, uploadedAt: '', dataBase64: '' };
+  }
+}
+
+function saveMasterLetterheadConfig(cfg) {
+  try {
+    localStorage.setItem(MASTER_LETTERHEAD_KEY, JSON.stringify(cfg));
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: 'Ukuran file master terlalu besar untuk penyimpanan browser. Gunakan file .docx yang lebih ringkas (maks. ±2–3 MB).' };
+  }
+}
+
+function setMasterLetterheadEnabled(enabled) {
+  const cfg = getMasterLetterheadConfig();
+  cfg.enabled = !!enabled;
+  return saveMasterLetterheadConfig(cfg);
+}
+
+function clearMasterLetterhead() {
+  try { localStorage.removeItem(MASTER_LETTERHEAD_KEY); } catch (e) {}
+}
+
+function arrayBufferToBase64(buf) {
+  const bytes = new Uint8Array(buf);
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+function base64ToUint8Array(b64) {
+  const binary = atob(b64);
+  const len = binary.length;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
 function xmlEscDocx(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
@@ -276,16 +335,257 @@ function xmlEscDocx(str) {
     .replace(/'/g, '&apos;');
 }
 
+function makeDocxRun(text, opts = {}) {
+  const font = opts.font || 'Times New Roman';
+  const sz = opts.sz || 24; // 12pt
+  const bold = opts.bold ? '<w:b/><w:bCs/>' : '';
+  const italic = opts.italic ? '<w:i/><w:iCs/>' : '';
+  const color = opts.color ? `<w:color w:val="${opts.color}"/>` : '';
+  return `<w:r><w:rPr><w:rFonts w:ascii="${xmlEscDocx(font)}" w:hAnsi="${xmlEscDocx(font)}" w:cs="${xmlEscDocx(font)}"/>${bold}${italic}${color}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr><w:t xml:space="preserve">${xmlEscDocx(text)}</w:t></w:r>`;
+}
+
+function makeDocxParagraph(text, pOpts = {}) {
+  const jc = pOpts.jc || 'both';
+  const line = pOpts.line != null ? pOpts.line : 360; // 1.5 spasi
+  const before = pOpts.before != null ? pOpts.before : 0; // 0 pt
+  const after = pOpts.after != null ? pOpts.after : 120; // 6 pt
+  const indParts = [];
+  if (pOpts.firstLine != null) indParts.push(`w:firstLine="${pOpts.firstLine}"`);
+  if (pOpts.left != null) indParts.push(`w:left="${pOpts.left}"`);
+  if (pOpts.hanging != null) indParts.push(`w:hanging="${pOpts.hanging}"`);
+  const indXml = indParts.length ? `<w:ind ${indParts.join(' ')}/>` : '';
+  const keepNext = pOpts.keepNext ? '<w:keepNext/>' : '';
+  const keepLines = pOpts.keepLines ? '<w:keepLines/>' : '';
+  const borderBottom = pOpts.borderBottom ? '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="4" w:color="1E293B"/></w:pBdr>' : '';
+  const run = text === '' ? '' : makeDocxRun(text, pOpts);
+  return `<w:p><w:pPr>${keepNext}${keepLines}${borderBottom}<w:spacing w:before="${before}" w:after="${after}" w:line="${line}" w:lineRule="auto"/>${indXml}<w:jc w:val="${jc}"/></w:pPr>${run}</w:p>`;
+}
+
+function isSignatureTrigger(line) {
+  return /^(hormat kami|salam hormat|kuasa hukum|yang bertanda tangan|penasihat hukum|pemohon|termohon|penggugat|tergugat|pihak pertama|pihak kedua|tertanda)\b/i.test(line);
+}
+
+function isDateLine(line) {
+  return /^[A-Za-zÀ-ÿ\s\.]+,\s*\d{1,2}\s+[A-Za-z]+\s+\d{4}\.?$/.test(line);
+}
+
+function isLetterMetaLine(line) {
+  return /^(nomor|no\.|lampiran|perihal|hal)\s*:/i.test(line)
+    || /^(kepada yth|yth\.|di tempat|di\s+[A-Za-z]|dengan hormat,?)/i.test(line)
+    || /^(nama|domisili|alamat|pekerjaan|nik|jabatan|npwp|telepon|email|nama\s*\/\s*badan hukum|domisili\s*\/\s*kota)\s*:/i.test(line)
+    || /^\(selanjutnya disebut/i.test(line);
+}
+
+function isMainTitleLine(line, index, allLines) {
+  if (!line || line.length > 90) return false;
+  if (/^={3,}/.test(line) || /^-{3,}/.test(line)) return false;
+  const clean = line.replace(/[—–]/g, ' ').trim();
+  const isAllCaps = /[A-Z]/.test(clean) && clean === clean.toUpperCase() && !/^[IVXLC]+\./.test(clean) && !/^\d+\./.test(clean);
+  if (isAllCaps && /^(SURAT|SOMASI|NOTA|GUGATAN|DUPLIK|REPLIK|EKSEPSI|JAWABAN|PERMOHONAN|PERJANJIAN|MEMORANDUM|LEGAL|OPINI|PENDAPAT|BERITA|RESUME|AKTA|KONTRAK|SURAT KUASA|SURAT PERINGATAN)/.test(clean)) {
+    return true;
+  }
+  if (index <= 2 && isAllCaps && clean.split(/\s+/).length <= 8) return true;
+  return false;
+}
+
+function isSectionHeadingLine(line) {
+  if (!line || line.length > 100) return false;
+  if (/^(BAB|PASAL)\s+[IVXLC0-9]+/i.test(line)) return true;
+  if (/^[IVXLC]+\.\s+[A-Z0-9\s\-\(\)&\/,]{3,}$/.test(line)) return true;
+  if (/^[A-Z]\.\s+[A-Z0-9\s\-\(\)&\/,]{3,}$/.test(line)) return true;
+  const clean = line.trim();
+  if (clean.length <= 60 && /[A-Z]/.test(clean) && clean === clean.toUpperCase() && !/:/.test(clean) && !/^\(/.test(clean)) {
+    return true;
+  }
+  return false;
+}
+
+function buildStandardDocxBodyXml(text, opts = {}) {
+  const font = opts.fontFamily || 'Times New Roman';
+  const bodySz = opts.fontSize || 24; // 12pt
+  const rawLines = String(text || '').replace(/\r\n/g, '\n').split('\n');
+  const out = [];
+  let inSignature = false;
+  let prevWasBlank = false;
+
+  for (let i = 0; i < rawLines.length; i++) {
+    const raw = rawLines[i];
+    const trimmed = raw.trim();
+
+    // Skip decorative separator lines (=== or ---)
+    if (/^[=\-_]{4,}$/.test(trimmed)) continue;
+
+    if (!trimmed) {
+      if (inSignature) {
+        out.push(makeDocxParagraph('', { jc: 'left', line: 276, before: 0, after: 80 }));
+      } else if (!prevWasBlank && out.length > 0) {
+        // Hindari jarak kosong berlebihan — cukup beri jarak proporsional
+        prevWasBlank = true;
+      }
+      continue;
+    }
+    prevWasBlank = false;
+
+    if (isSignatureTrigger(trimmed)) {
+      inSignature = true;
+      out.push(makeDocxParagraph(trimmed, { font, sz: bodySz, jc: 'left', line: 300, before: 120, after: 40, keepNext: true, keepLines: true }));
+      continue;
+    }
+
+    if (inSignature) {
+      const isNameLine = /^\(.+\)$/.test(trimmed);
+      const isFirmLine = trimmed === trimmed.toUpperCase() && /[A-Z]/.test(trimmed);
+      out.push(makeDocxParagraph(trimmed, {
+        font,
+        sz: bodySz,
+        bold: isNameLine || isFirmLine,
+        jc: 'left',
+        line: 300,
+        before: 0,
+        after: 40,
+        keepLines: true,
+        keepNext: !isNameLine && i < rawLines.length - 1
+      }));
+      continue;
+    }
+
+    // Main title: 14 pt Bold Center, jarak ke isi 12 pt
+    if (isMainTitleLine(trimmed, i, rawLines)) {
+      out.push(makeDocxParagraph(trimmed, { font, sz: 28, bold: true, jc: 'center', line: 300, before: 0, after: 240, keepNext: true }));
+      continue;
+    }
+
+    // Date line: Right aligned
+    if (isDateLine(trimmed)) {
+      out.push(makeDocxParagraph(trimmed, { font, sz: bodySz, jc: 'right', line: 300, before: 0, after: 120 }));
+      continue;
+    }
+
+    // Letter meta & identitas para pihak: Left aligned, tanpa first-line indent
+    if (isLetterMetaLine(trimmed)) {
+      const isClosingSalutation = /^dengan hormat,?$/i.test(trimmed);
+      out.push(makeDocxParagraph(trimmed, {
+        font,
+        sz: bodySz,
+        jc: 'left',
+        line: 300,
+        before: isClosingSalutation ? 120 : 0,
+        after: isClosingSalutation ? 120 : 60
+      }));
+      continue;
+    }
+
+    // Chapter / Section / Subheading: 12 pt Bold Left, keepNext
+    if (isSectionHeadingLine(trimmed)) {
+      out.push(makeDocxParagraph(trimmed, { font, sz: bodySz, bold: true, jc: 'left', line: 320, before: 120, after: 120, keepNext: true }));
+      continue;
+    }
+
+    // Numbered / bulleted items: hanging indent, Justify, 1.5 spasi
+    if (/^(\d+\.|[a-z]\.|[-•])\s+/.test(trimmed)) {
+      out.push(makeDocxParagraph(trimmed, { font, sz: bodySz, jc: 'both', line: 360, before: 0, after: 120, left: 709, hanging: 360 }));
+      continue;
+    }
+
+    // Regular body paragraph: Times New Roman 12pt, Justify, 1.5 spasi, Before 0, After 6pt, First line indent 1.25 cm (709 twips)
+    out.push(makeDocxParagraph(trimmed, { font, sz: bodySz, jc: 'both', line: 360, before: 0, after: 120, firstLine: 709 }));
+  }
+
+  return out.join('\n    ');
+}
+
+function buildStandardPageFooterXml() {
+  // Nomor halaman Bottom Center, Times New Roman 10 pt (sz=20)
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:p>
+    <w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>
+    <w:fldSimple w:instr=" PAGE ">
+      <w:r>
+        <w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="20"/><w:szCs w:val="20"/><w:color w:val="334155"/></w:rPr>
+        <w:t>1</w:t>
+      </w:r>
+    </w:fldSimple>
+  </w:p>
+</w:ftr>`;
+}
+
+function enforceStandardSectPr(sectPrXml) {
+  // A4 Portrait (21 x 29.7 cm) + Margin Kiri 4 cm, Kanan 3 cm, Atas 3 cm, Bawah 3 cm
+  const pgSzTag = '<w:pgSz w:w="11906" w:h="16838"/>';
+  let out = sectPrXml || '<w:sectPr></w:sectPr>';
+  if (/<w:pgSz\b[^>]*\/?>/i.test(out)) {
+    out = out.replace(/<w:pgSz\b[^>]*\/?>/i, pgSzTag);
+  } else {
+    out = out.replace(/<\/w:sectPr>/i, `${pgSzTag}</w:sectPr>`);
+  }
+
+  // Preserve master template header/footer distances if present
+  const hdrMatch = out.match(/w:header="(\d+)"/i);
+  const ftrMatch = out.match(/w:footer="(\d+)"/i);
+  const hdrDist = hdrMatch ? hdrMatch[1] : '709';
+  const ftrDist = ftrMatch ? ftrMatch[1] : '709';
+  const pgMarTag = `<w:pgMar w:top="1701" w:right="1701" w:bottom="1701" w:left="2268" w:header="${hdrDist}" w:footer="${ftrDist}" w:gutter="0"/>`;
+  if (/<w:pgMar\b[^>]*\/?>/i.test(out)) {
+    out = out.replace(/<w:pgMar\b[^>]*\/?>/i, pgMarTag);
+  } else {
+    out = out.replace(/<\/w:sectPr>/i, `${pgMarTag}</w:sectPr>`);
+  }
+  return out;
+}
+
 async function buildRealDocxBlobFromText(text, opts = {}) {
   if (typeof JSZip === 'undefined') {
     throw new Error('Library JSZip belum termuat. Pastikan koneksi internet aktif.');
   }
   const font = opts.fontFamily || 'Times New Roman';
-  const sz = opts.fontSize || 24; // 12pt default
-  const headerLines = Array.isArray(opts.headerLines) ? opts.headerLines : [];
-  const footerLines = Array.isArray(opts.footerLines) ? opts.footerLines : [];
-  const lines = String(text || '').replace(/\r\n/g, '\n').split('\n');
+  const bodyXml = buildStandardDocxBodyXml(text, opts);
 
+  // Jika Master Kop Surat & Footer (.docx) aktif dan file sudah diunggah
+  const masterCfg = opts.ignoreMasterLetterhead ? null : getMasterLetterheadConfig();
+  if (masterCfg && masterCfg.enabled && masterCfg.dataBase64) {
+    try {
+      const zip = await JSZip.loadAsync(base64ToUint8Array(masterCfg.dataBase64));
+      const docFile = zip.file('word/document.xml');
+      if (docFile) {
+        const origDocXml = await docFile.async('string');
+        const sectMatches = origDocXml.match(/<w:sectPr\b[\s\S]*?<\/w:sectPr>/gi);
+        const origSectPr = sectMatches && sectMatches.length ? sectMatches[sectMatches.length - 1] : '<w:sectPr/>';
+        const updatedSectPr = enforceStandardSectPr(origSectPr);
+
+        const bodyStartIdx = origDocXml.indexOf('<w:body');
+        const bodyOpenEnd = bodyStartIdx >= 0 ? origDocXml.indexOf('>', bodyStartIdx) : -1;
+        const bodyCloseIdx = origDocXml.lastIndexOf('</w:body>');
+        let newDocXml;
+        if (bodyOpenEnd >= 0 && bodyCloseIdx > bodyOpenEnd) {
+          newDocXml =
+            origDocXml.slice(0, bodyOpenEnd + 1) +
+            `\n    ${bodyXml}\n    ${updatedSectPr}\n  ` +
+            origDocXml.slice(bodyCloseIdx);
+        } else {
+          newDocXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <w:body>
+    ${bodyXml}
+    ${updatedSectPr}
+  </w:body>
+</w:document>`;
+        }
+        zip.file('word/document.xml', newDocXml);
+        return await zip.generateAsync({
+          type: 'blob',
+          mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        });
+      }
+    } catch (e) {
+      if (typeof showToast === 'function') {
+        showToast('Master kop surat gagal dibaca, beralih ke format standar.', 'warning');
+      }
+    }
+  }
+
+  // Fallback: Dokumen standar tanpa master kop (A4, Margin 4-3-3-3 cm, TNR 12pt/14pt, nomor halaman Bottom Center)
+  const headerLines = Array.isArray(opts.headerLines) ? opts.headerLines : [];
   const zip = new JSZip();
   zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
@@ -309,35 +609,23 @@ async function buildRealDocxBlobFromText(text, opts = {}) {
 
   const headerXmlBody = headerLines.map(l => `
     <w:p>
-      <w:pPr><w:jc w:val="center"/><w:spacing w:after="40"/></w:pPr>
-      <w:r><w:rPr><w:b/><w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">${xmlEscDocx(l)}</w:t></w:r>
+      <w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="40"/></w:pPr>
+      ${makeDocxRun(l, { font, sz: 22, bold: true })}
     </w:p>`).join('') || '<w:p/>';
   zip.file('word/header1.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${headerXmlBody}</w:hdr>`);
 
-  const footerXmlBody = footerLines.map(l => `
-    <w:p>
-      <w:pPr><w:jc w:val="center"/><w:spacing w:after="20"/></w:pPr>
-      <w:r><w:rPr><w:sz w:val="18"/><w:color w:val="475569"/></w:rPr><w:t xml:space="preserve">${xmlEscDocx(l)}</w:t></w:r>
-    </w:p>`).join('') || '<w:p/>';
-  zip.file('word/footer1.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${footerXmlBody}</w:ftr>`);
-
-  const bodyParagraphs = lines.map(line => `
-    <w:p>
-      <w:pPr><w:spacing w:after="80" w:line="276" w:lineRule="auto"/></w:pPr>
-      <w:r><w:rPr><w:rFonts w:ascii="${xmlEscDocx(font)}" w:hAnsi="${xmlEscDocx(font)}"/><w:sz w:val="${sz}"/></w:rPr><w:t xml:space="preserve">${xmlEscDocx(line)}</w:t></w:r>
-    </w:p>`).join('');
+  zip.file('word/footer1.xml', buildStandardPageFooterXml());
 
   zip.file('word/document.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
   <w:body>
-    ${bodyParagraphs}
+    ${bodyXml}
     <w:sectPr>
       <w:headerReference w:type="default" r:id="rId1"/>
       <w:footerReference w:type="default" r:id="rId2"/>
       <w:pgSz w:w="11906" w:h="16838"/>
-      <w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/>
+      <w:pgMar w:top="1701" w:right="1701" w:bottom="1701" w:left="2268" w:header="709" w:footer="709" w:gutter="0"/>
     </w:sectPr>
   </w:body>
 </w:document>`);
@@ -346,6 +634,119 @@ async function buildRealDocxBlobFromText(text, opts = {}) {
     type: 'blob',
     mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
   });
+}
+
+function buildStandardPrintHtml(title, content) {
+  const escFn = typeof esc === 'function' ? esc : (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const rawLines = String(content || '').replace(/\r\n/g, '\n').split('\n');
+  let inSig = false;
+  let blocks = [];
+
+  for (let i = 0; i < rawLines.length; i++) {
+    const trimmed = rawLines[i].trim();
+    if (/^[=\-_]{4,}$/.test(trimmed)) continue;
+    if (!trimmed) {
+      if (inSig) blocks.push('<p class="sig-space">&nbsp;</p>');
+      continue;
+    }
+    if (isSignatureTrigger(trimmed)) {
+      inSig = true;
+      blocks.push(`<div class="sig-block"><p class="sig">${escFn(trimmed)}</p>`);
+      continue;
+    }
+    if (inSig) {
+      const isName = /^\(.+\)$/.test(trimmed);
+      blocks.push(`<p class="sig${isName ? ' sig-name' : ''}">${escFn(trimmed)}</p>`);
+      continue;
+    }
+    if (isMainTitleLine(trimmed, i, rawLines)) {
+      blocks.push(`<h1 class="doc-title">${escFn(trimmed)}</h1>`);
+    } else if (isDateLine(trimmed)) {
+      blocks.push(`<p class="doc-date">${escFn(trimmed)}</p>`);
+    } else if (isLetterMetaLine(trimmed)) {
+      blocks.push(`<p class="doc-meta">${escFn(trimmed)}</p>`);
+    } else if (isSectionHeadingLine(trimmed)) {
+      blocks.push(`<h2 class="doc-heading">${escFn(trimmed)}</h2>`);
+    } else if (/^(\d+\.|[a-z]\.|[-•])\s+/.test(trimmed)) {
+      blocks.push(`<p class="doc-list">${escFn(trimmed)}</p>`);
+    } else {
+      blocks.push(`<p class="doc-body">${escFn(trimmed)}</p>`);
+    }
+  }
+  if (inSig) blocks.push('</div>');
+
+  return `<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>${escFn(title || 'Dokumen Hukum')}</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 3cm 3cm 3cm 4cm;
+    @bottom-center {
+      content: counter(page);
+      font-family: "Times New Roman", Times, serif;
+      font-size: 10pt;
+      color: #334155;
+    }
+  }
+  body {
+    font-family: "Times New Roman", Times, serif;
+    font-size: 12pt;
+    line-height: 1.5;
+    color: #000;
+    margin: 0;
+  }
+  .doc-title {
+    font-size: 14pt;
+    font-weight: bold;
+    text-align: center;
+    margin: 0 0 12pt 0;
+    line-height: 1.25;
+    page-break-after: avoid;
+  }
+  .doc-heading {
+    font-size: 12pt;
+    font-weight: bold;
+    text-align: left;
+    margin: 6pt 0 6pt 0;
+    line-height: 1.35;
+    page-break-after: avoid;
+  }
+  .doc-date {
+    text-align: right;
+    margin: 0 0 6pt 0;
+    line-height: 1.3;
+  }
+  .doc-meta {
+    text-align: left;
+    margin: 0 0 3pt 0;
+    line-height: 1.3;
+  }
+  .doc-body {
+    text-align: justify;
+    text-indent: 1.25cm;
+    margin: 0 0 6pt 0;
+    line-height: 1.5;
+  }
+  .doc-list {
+    text-align: justify;
+    padding-left: 1.25cm;
+    text-indent: -0.63cm;
+    margin: 0 0 6pt 0;
+    line-height: 1.5;
+  }
+  .sig-block {
+    margin-top: 12pt;
+    page-break-inside: avoid;
+  }
+  .sig {
+    text-align: left;
+    margin: 0 0 2pt 0;
+    line-height: 1.3;
+  }
+  .sig-space { margin: 0 0 14pt 0; line-height: 1; }
+  .sig-name { font-weight: bold; }
+</style>
+</head><body>${blocks.join('\n')}</body></html>`;
 }
 
 async function downloadTextAsRealDocx(filenameBase, text, opts = {}) {
