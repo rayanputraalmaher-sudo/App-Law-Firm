@@ -1211,8 +1211,15 @@ async function downloadTextAsWord(elId, filenameBase) {
   const el = document.getElementById(elId);
   const content = el ? el.value : '';
   if (!content.trim()) return showToast('Draf masih kosong', 'error');
+  const cfg = typeof getMasterLetterheadConfig === 'function' ? getMasterLetterheadConfig() : {};
   const ok = await downloadTextAsRealDocx(filenameBase, content, { fontFamily: 'Times New Roman', fontSize: 24 });
-  if (ok) showToast('Dokumen Word (.docx) berhasil diunduh & siap dibuka di Microsoft Word');
+  if (ok) {
+    if (cfg.enabled && cfg.dataBase64) {
+      showToast('Dokumen Word (.docx) berkop resmi & sesuai Standar Baku berhasil diunduh');
+    } else {
+      showToast('Dokumen Word (.docx) sesuai Standar Baku berhasil diunduh');
+    }
+  }
 }
 
 function printTextArea(elId, title) {
@@ -1221,7 +1228,10 @@ function printTextArea(elId, title) {
   if (!content.trim()) return showToast('Draf masih kosong', 'error');
   const w = window.open('', '_blank');
   if (!w) return showToast('Pop-up diblokir browser', 'error');
-  w.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4;margin:2.2cm;}body{font-family:"Times New Roman",serif;font-size:12pt;line-height:1.55;white-space:pre-wrap;}</style></head><body>${esc(content)}</body></html>`);
+  const html = typeof buildStandardPrintHtml === 'function'
+    ? buildStandardPrintHtml(title, content)
+    : `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4 portrait;margin:3cm 3cm 3cm 4cm;}body{font-family:"Times New Roman",Times,serif;font-size:12pt;line-height:1.5;text-align:justify;white-space:pre-wrap;}</style></head><body>${esc(content)}</body></html>`;
+  w.document.write(html);
   w.document.close(); w.focus();
   setTimeout(() => w.print(), 250);
 }

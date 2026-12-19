@@ -348,6 +348,131 @@ function removeLaOpposingPill(name) {
   });
 }
 
+function formatFileSizeKb(bytes) {
+  const b = Number(bytes || 0);
+  if (b < 1024) return `${b} B`;
+  if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+  return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function renderMasterKopCardHtml() {
+  const cfg = typeof getMasterLetterheadConfig === 'function'
+    ? getMasterLetterheadConfig()
+    : { enabled: false, fileName: '', fileSize: 0, uploadedAt: '', dataBase64: '' };
+  const hasFile = !!cfg.dataBase64;
+  const isActive = cfg.enabled && hasFile;
+  const badgeHtml = isActive
+    ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Aktif — Berkop Resmi</span>'
+    : (cfg.enabled && !hasFile
+      ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">Aktif (Belum Ada File Master)</span>'
+      : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">Nonaktif</span>');
+
+  return `
+    <div id="laMasterKopCard" class="p-4 rounded-xl border ${isActive ? 'border-emerald-200 bg-emerald-50/50' : 'border-slate-200 bg-slate-50/70'} space-y-2.5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <i data-lucide="stamp" class="w-4 h-4 ${isActive ? 'text-emerald-700' : 'text-navy-700'}"></i>
+          <span class="font-bold text-xs text-navy-900">Master Kop Surat & Footer Resmi (.docx)</span>
+          ${badgeHtml}
+        </div>
+        <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs font-semibold text-navy-900">
+          <input id="laMasterKopToggle" type="checkbox" ${cfg.enabled ? 'checked' : ''} onchange="toggleMasterLetterheadActive(this.checked)" class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+          Aktifkan kop & footer pada dokumen unduhan
+        </label>
+      </div>
+
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="text-[11px] text-slate-600 leading-relaxed">
+          ${hasFile
+            ? `File master terpasang: <b class="text-navy-900">${esc(cfg.fileName)}</b> (${formatFileSizeKb(cfg.fileSize)} • diunggah ${esc(cfg.uploadedAt)}).`
+            : 'Unggah 1 file master <b>.docx</b> kosong yang hanya berisi <b>kop surat (header)</b> dan <b>footer</b> resmi kantor hukum.'}
+          <div class="text-[10.5px] text-slate-500 mt-0.5">Standar otomatis saat unduh: Kertas A4, Margin Kiri 4 cm / Atas-Kanan-Bawah 3 cm, Times New Roman (Judul 14 pt Bold Center, Isi 12 pt Justify, Spasi 1,5, Indent 1,25 cm, Nomor Halaman).</div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <label for="laMasterKopInput" class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-navy-700 hover:bg-navy-800 text-white text-[11px] font-semibold shadow-sm">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i> ${hasFile ? 'Ganti Master .docx' : 'Upload Master .docx'}
+          </label>
+          <input id="laMasterKopInput" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden" onchange="handleMasterKopUpload(this)" />
+          ${hasFile ? `<button type="button" onclick="removeMasterLetterheadFile()" class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-[11px] font-semibold">Hapus</button>` : ''}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function refreshMasterKopCard() {
+  const card = document.getElementById('laMasterKopCard');
+  if (!card) return;
+  card.outerHTML = renderMasterKopCardHtml();
+  if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+}
+
+function toggleMasterLetterheadActive(checked) {
+  if (typeof setMasterLetterheadEnabled === 'function') {
+    setMasterLetterheadEnabled(!!checked);
+  }
+  const cfg = typeof getMasterLetterheadConfig === 'function' ? getMasterLetterheadConfig() : {};
+  if (checked && !cfg.dataBase64) {
+    showToast('Ceklis diaktifkan. Silakan unggah file master kop surat (.docx) terlebih dahulu.');
+  } else if (checked) {
+    showToast('Kop surat & footer resmi DIAKTIFKAN untuk dokumen yang diunduh.');
+  } else {
+    showToast('Kop surat & footer resmi dinonaktifkan (dokumen memakai format standar polos).');
+  }
+  refreshMasterKopCard();
+}
+
+function handleMasterKopUpload(input) {
+  const file = input?.files?.[0];
+  if (!file) return;
+  if (!/\.docx$/i.test(file.name)) {
+    input.value = '';
+    return showToast('Format harus berupa file Microsoft Word (.docx).', 'error');
+  }
+  if (file.size > 3.5 * 1024 * 1024) {
+    input.value = '';
+    return showToast('Ukuran file terlalu besar (maksimal 3,5 MB).', 'error');
+  }
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      const buf = reader.result;
+      if (typeof JSZip !== 'undefined') {
+        const z = await JSZip.loadAsync(buf);
+        if (!z.file('word/document.xml')) {
+          input.value = '';
+          return showToast('File .docx tidak valid (tidak ditemukan struktur Word).', 'error');
+        }
+      }
+      const b64 = arrayBufferToBase64(buf);
+      const uploadedAt = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const res = saveMasterLetterheadConfig({
+        enabled: true,
+        fileName: file.name,
+        fileSize: file.size,
+        uploadedAt,
+        dataBase64: b64
+      });
+      if (!res.ok) {
+        input.value = '';
+        return showToast(res.error || 'Gagal menyimpan master kop surat.', 'error');
+      }
+      showToast(`Master kop surat "${file.name}" berhasil disimpan & diaktifkan.`);
+      refreshMasterKopCard();
+    } catch (err) {
+      input.value = '';
+      showToast('Gagal membaca file .docx. Pastikan file tidak rusak atau terkunci password.', 'error');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function removeMasterLetterheadFile() {
+  if (typeof clearMasterLetterhead === 'function') clearMasterLetterhead();
+  showToast('File master kop surat telah dihapus.');
+  refreshMasterKopCard();
+}
+
 function renderLegalAnalysis() {
   if (!laState.clientId && db.clients.length > 0) {
     laState.clientId = String(db.clients[0].id);
@@ -494,7 +619,7 @@ function renderLegalAnalysis() {
             <h3 class="font-bold text-base text-navy-900 flex items-center gap-2">
               <i data-lucide="file-text" class="w-5 h-5 text-navy-700"></i> Draf Surat Somasi (Siap Edit & Tinggal Unduh)
             </h3>
-            <p class="text-xs text-slate-500 mt-0.5">Anda dapat mengedit langsung seluruh isi surat di bawah ini sebelum mengunduh ke Microsoft Word (.doc) atau PDF.</p>
+            <p class="text-xs text-slate-500 mt-0.5">Anda dapat mengedit langsung seluruh isi surat di bawah ini sebelum mengunduh ke Microsoft Word (.docx) atau PDF sesuai Standar Baku Penulisan.</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="regenerateSomasiFromAnalysis()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-medium text-slate-700">
@@ -507,13 +632,15 @@ function renderLegalAnalysis() {
               <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin
             </button>
             <button type="button" onclick="downloadSomasiWord()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm">
-              <i data-lucide="download" class="w-3.5 h-3.5"></i> Unduh Word (.doc)
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Unduh Word (.docx)
             </button>
             <button type="button" onclick="printSomasiPdf()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-navy-700 hover:bg-navy-800 text-white text-xs font-semibold shadow-sm">
               <i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak / PDF
             </button>
           </div>
         </div>
+
+        ${renderMasterKopCardHtml()}
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
@@ -660,8 +787,15 @@ async function downloadSomasiWord() {
   if (!content.trim()) return showToast('Draf Somasi masih kosong', 'error');
 
   const oppName = (laState.opposingParty || 'Pihak_Lawan').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const cfg = typeof getMasterLetterheadConfig === 'function' ? getMasterLetterheadConfig() : {};
   const ok = await downloadTextAsRealDocx(`Somasi_${oppName}`, content, { fontFamily: 'Times New Roman', fontSize: 24 });
-  if (ok) showToast('Surat Somasi (.docx) berhasil diunduh & siap dibuka di Microsoft Word');
+  if (ok) {
+    if (cfg.enabled && cfg.dataBase64) {
+      showToast('Surat Somasi (.docx) berkop resmi & sesuai Standar Baku berhasil diunduh');
+    } else {
+      showToast('Surat Somasi (.docx) sesuai Standar Baku berhasil diunduh');
+    }
+  }
 }
 
 function printSomasiPdf() {
@@ -671,13 +805,10 @@ function printSomasiPdf() {
 
   const w = window.open('', '_blank');
   if (!w) return showToast('Pop-up diblokir browser. Izinkan pop-up untuk mencetak PDF.', 'error');
-  w.document.write(`<!DOCTYPE html>
-<html lang="id"><head><meta charset="utf-8"><title>Cetak Surat Somasi</title>
-<style>
-  @page { size: A4; margin: 2.2cm; }
-  body { font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.55; color: #000; white-space: pre-wrap; }
-</style>
-</head><body>${esc(content)}</body></html>`);
+  const html = typeof buildStandardPrintHtml === 'function'
+    ? buildStandardPrintHtml('Cetak Surat Somasi', content)
+    : `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Cetak Surat Somasi</title><style>@page{size:A4 portrait;margin:3cm 3cm 3cm 4cm;}body{font-family:"Times New Roman",Times,serif;font-size:12pt;line-height:1.5;text-align:justify;white-space:pre-wrap;}</style></head><body>${esc(content)}</body></html>`;
+  w.document.write(html);
   w.document.close();
   w.focus();
   setTimeout(() => w.print(), 250);
