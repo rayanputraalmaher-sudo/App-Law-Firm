@@ -272,8 +272,8 @@ function openUploadArchiveModal() {
         <div>
           <label class="block font-medium mb-1">Tingkat Kerahasiaan</label>
           <select name="confidentiality" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
-            <option value="confidential">Confidential (Terbatas)</option>
-            <option value="strictly_confidential">Strictly Confidential</option>
+            <option value="confidential">Rahasia (Terbatas)</option>
+            <option value="strictly_confidential">Sangat Rahasia</option>
             <option value="internal">Internal Only (Tidak ke Klien)</option>
           </select>
         </div>

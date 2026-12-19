@@ -28,42 +28,42 @@ const LATEST_INDONESIAN_RULES = [
     domain: 'Pidana',
     title: 'Peraturan Kejaksaan No. 15 Tahun 2020 & Perpol No. 8 Tahun 2021 (Restorative Justice)',
     status: 'Aktif',
-    sourceUrl: 'https://peraturan.bpk.go.id/Search?keywords=restorative+justice+kejaksaan',
+    sourceUrl: 'https://peraturan.bpk.go.id/Details/169939/peraturan-kejaksaan-no-15-tahun-2020',
     summary: 'Mekanisme penghentian penuntutan/penyidikan berdasarkan keadilan restoratif untuk tindak pidana tertentu dengan syarat pemulihan kerugian korban dan kesepakatan damai.'
   },
   {
     domain: 'Pidana',
     title: 'PERMA No. 13 Tahun 2016 tentang Tata Cara Penanganan Perkara Tindak Pidana oleh Korporasi',
     status: 'Aktif',
-    sourceUrl: 'https://jdih.mahkamahagung.go.id/legal-detail/perma-nomor-13-tahun-2016',
+    sourceUrl: 'https://peraturan.bpk.go.id/Details/209693/perma-no-13-tahun-2016',
     summary: 'Pedoman pemeriksaan korporasi sebagai subjek hukum pidana, termasuk pembebanan denda dan pembekuan izin usaha.'
   },
   {
     domain: 'Perdata',
     title: 'PERMA No. 7 Tahun 2022 jo. SK KMA No. 363/KMA/SK/XII/2022 (e-Court & e-Litigation)',
     status: 'Update Acara Perdata',
-    sourceUrl: 'https://jdih.mahkamahagung.go.id/legal-detail/perma-nomor-7-tahun-2022',
+    sourceUrl: 'https://peraturan.bpk.go.id/Details/248072/perma-no-7-tahun-2022',
     summary: 'Mengatur pendaftaran perkara, pemanggilan elektronik (e-Summons), persidangan elektronik (e-Litigation), dan pembacaan putusan secara elektronik di seluruh lingkungan peradilan.'
   },
   {
     domain: 'Perdata',
     title: 'PERMA No. 4 Tahun 2019 tentang Gugatan Sederhana (Small Claim Court)',
     status: 'Aktif',
-    sourceUrl: 'https://jdih.mahkamahagung.go.id/legal-detail/perma-nomor-4-tahun-2019',
+    sourceUrl: 'https://peraturan.bpk.go.id/Details/206070/perma-no-4-tahun-2019',
     summary: 'Penyelesaian gugatan wanprestasi atau PMH dengan nilai gugatan materiil maksimal Rp 500.000.000 diputus hakim tunggal dalam waktu paling lama 25 hari kerja.'
   },
   {
     domain: 'Perdata',
     title: 'SEMA No. 10 Tahun 2020 & SEMA No. 1 Tahun 2022 (Rumusan Kamar Perdata)',
     status: 'Update Yurisprudensi MA',
-    sourceUrl: 'https://jdih.mahkamahagung.go.id/legal-detail/sema-nomor-1-tahun-2022',
+    sourceUrl: 'https://kepaniteraan.mahkamahagung.go.id/images/artikel/Buku_Kompilasi_Rapat_Pleno_Ed_10_tanpa_ttd.pdf',
     summary: 'Penegasan mengenai keabsahan perjanjian dalam bahasa Indonesia (UU 24/2009), kriteria wanprestasi vs PMH, serta perlindungan pembeli beritikad baik.'
   },
   {
     domain: 'PHI & Ketenagakerjaan',
     title: 'Putusan MK No. 168/PUU-XXI/2023 (Uji Materi UU Cipta Kerja Klaster Ketenagakerjaan)',
     status: 'Update Penting',
-    sourceUrl: 'https://www.mkri.id/index.php?page=web.Putusan&id=1&kat=1&cari=168%2FPUU-XXI%2F2023',
+    sourceUrl: 'https://www.mkri.id/public/content/persidangan/putusan/putusan_mkri_11215_1730375514.pdf',
     summary: 'Menegaskan batas maksimal PKWT 5 tahun termasuk perpanjangan, PHK wajib melalui perundingan bipartit yang sungguh-sungguh dan putusan lembaga PPHI jika gagal sepakat, serta pembaruan norma upah & pesangon.'
   },
   {
@@ -112,7 +112,7 @@ const LATEST_INDONESIAN_RULES = [
     domain: 'Pajak & TUN',
     title: 'PERMA No. 6 Tahun 2018 tentang Pedoman Penyelesaian Sengketa Administrasi Pemerintahan',
     status: 'Aktif',
-    sourceUrl: 'https://jdih.mahkamahagung.go.id/legal-detail/perma-nomor-6-tahun-2018',
+    sourceUrl: 'https://peraturan.bpk.go.id/Details/206066/perma-no-6-tahun-2018',
     summary: 'Mewajibkan pemohon menempuh Upaya Administratif (Keberatan & Banding Administratif) terlebih dahulu sebelum mengajukan gugatan ke PTUN.'
   },
   {

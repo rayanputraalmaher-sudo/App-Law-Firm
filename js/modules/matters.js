@@ -217,7 +217,7 @@ function openAddDocModal() {
         <div><label class="block text-xs font-medium mb-1">Nama File</label><input id="addDocFileName" name="fileName" required placeholder="Dokumen_v1.pdf" class="w-full border border-slate-300 rounded-lg px-3 py-2" /></div>
         <div><label class="block text-xs font-medium mb-1">Kerahasiaan</label>
           <select name="confidentiality" class="w-full border border-slate-300 rounded-lg px-3 py-2">
-            <option value="confidential">Confidential</option><option value="strictly_confidential">Strictly Confidential</option><option value="internal">Internal</option>
+            <option value="confidential">Rahasia</option><option value="strictly_confidential">Sangat Rahasia</option><option value="internal">Internal</option>
           </select>
         </div>
       </div>
@@ -284,7 +284,7 @@ function openEditMatterModal(id) {
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div><label class="block text-xs font-medium mb-1">Status</label>
           <select name="status" class="w-full border border-slate-300 rounded-lg px-3 py-2">
-            ${['intake','active','on_hold','closed_won'].map(st => `<option value="${st}" ${m.status===st?'selected':''}>${st}</option>`).join('')}
+            ${['intake','active','on_hold','closed_won'].map(st => `<option value="${st}" ${m.status===st?'selected':''}>${esc(statusLabel(st))}</option>`).join('')}
           </select>
         </div>
         <div><label class="block text-xs font-medium mb-1">Estimasi Nilai (IDR)</label><input name="estValue" type="number" value="${m.estValue}" required class="w-full border border-slate-300 rounded-lg px-3 py-2" /></div>
@@ -320,7 +320,7 @@ function openEditDocModal(id) {
         <div><label class="block text-xs font-medium mb-1">Versi</label><input name="version" value="${esc(d.version)}" required class="w-full border border-slate-300 rounded-lg px-3 py-2" /></div>
         <div><label class="block text-xs font-medium mb-1">Kerahasiaan</label>
           <select name="confidentiality" class="w-full border border-slate-300 rounded-lg px-3 py-2">
-            ${['internal','confidential','strictly_confidential'].map(cf => `<option value="${cf}" ${d.confidentiality===cf?'selected':''}>${cf}</option>`).join('')}
+            ${['internal','confidential','strictly_confidential'].map(cf => `<option value="${cf}" ${d.confidentiality===cf?'selected':''}>${esc(statusLabel(cf))}</option>`).join('')}
           </select>
         </div>
       </div>
