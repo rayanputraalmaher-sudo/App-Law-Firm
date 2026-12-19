@@ -201,6 +201,7 @@ const STATUS_LABELS_ID = {
   low: 'Rendah',
   internal: 'Internal',
   confidential: 'Rahasia',
+  strictly_confidential: 'Sangat Rahasia',
   public: 'Umum'
 };
 
