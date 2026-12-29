@@ -245,7 +245,7 @@ window.addEventListener('DOMContentLoaded', () => {
   updateSyncBadge();
   updateNotifUI();
 initOneSignal();
-  applyAuthUI();
+  if (typeof initAuthUI === 'function') initAuthUI(); else applyAuthUI();
   render();
   if (isStandbyEnabled()) startStandbyWatcher();
   if (getSheetUrl()) syncFromSheet(true);

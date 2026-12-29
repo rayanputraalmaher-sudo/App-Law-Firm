@@ -4,8 +4,15 @@
 const AUTH_KEY = 'ack_partners_auth_v2';
 
 function getRoleMap() {
+  if (typeof db === 'undefined' || !db || typeof db !== 'object') {
+    return typeof DEFAULT_ROLE_PERMISSIONS !== 'undefined' ? DEFAULT_ROLE_PERMISSIONS : {};
+  }
   if (!db.rolePermissions || typeof db.rolePermissions !== 'object') {
-    db.rolePermissions = JSON.parse(JSON.stringify(DEFAULT_ROLE_PERMISSIONS));
+    if (typeof DEFAULT_ROLE_PERMISSIONS !== 'undefined') {
+      db.rolePermissions = JSON.parse(JSON.stringify(DEFAULT_ROLE_PERMISSIONS));
+    } else {
+      db.rolePermissions = {};
+    }
   }
   return db.rolePermissions;
 }
@@ -13,7 +20,10 @@ function getRoleMap() {
 function getCurrentRolePerm() {
   const u = getAuthUser();
   const map = getRoleMap();
-  return map[u?.role || 'managing_partner'] || map.managing_partner || DEFAULT_ROLE_PERMISSIONS.managing_partner;
+  const fallback = typeof DEFAULT_ROLE_PERMISSIONS !== 'undefined'
+    ? DEFAULT_ROLE_PERMISSIONS.managing_partner
+    : { tabs: ['dashboard'] };
+  return map[u?.role || 'managing_partner'] || map.managing_partner || fallback;
 }
 
 function canAccessTab(tab) {
@@ -64,14 +74,16 @@ async function sha256Hex(text) {
 }
 
 // Kosongkan agar mode demo tidak memblokir login setelah password dihapus dari store.js.
-// Jika ingin mengaktifkan cek sandi lagi, isi dengan hasil sha256Hex(sandi).
 const DEMO_PASS_HASH = '';
 
 async function authenticateAdvokat(identifier, passwordInput = '', options = {}) {
   const key = String(identifier || '').trim().toLowerCase();
-  const users = Array.isArray(db.users) ? db.users : [];
-  const matched = users.find(u =>
-    u.isActive !== false &&
+  const userList = (typeof db !== 'undefined' && Array.isArray(db.users) && db.users.length)
+    ? db.users
+    : (typeof getSeedData === 'function' ? getSeedData().users : []);
+
+  const matched = userList.find(u =>
+    u && u.isActive !== false &&
     (String(u.email || '').toLowerCase() === key || String(u.username || '').toLowerCase() === key)
   );
 
@@ -87,12 +99,15 @@ async function authenticateAdvokat(identifier, passwordInput = '', options = {})
   }
 
   const { password, ...safeUser } = matched;
-  setAuthUser(safeUser);
+  const roleLabel = getRoleMap()[safeUser.role]?.label || safeUser.title || safeUser.role;
+  const sessionUser = { ...safeUser, title: roleLabel };
+
+  setAuthUser(sessionUser);
   clearLoginError();
   applyAuthUI();
   if (typeof render === 'function') render();
-  if (typeof showToast === 'function') showToast(`Selamat datang, ${safeUser.name}`);
-  return { ok: true, user: safeUser };
+  if (typeof showToast === 'function') showToast(`Selamat datang, ${sessionUser.name} (${roleLabel})`);
+  return { ok: true, user: sessionUser };
 }
 
 function fillRoleLogin(identifier) {
@@ -118,9 +133,9 @@ function applyAuthUI() {
     if (overlay) overlay.classList.add('hidden');
     const userEl = document.getElementById('currentUserLabel');
     const roleEl = document.getElementById('currentRoleLabel');
-    if (userEl) userEl.textContent = user.name;
+    if (userEl) userEl.textContent = user.name || '';
     const roleInfo = getRoleMap()[user.role];
-    if (roleEl) roleEl.textContent = roleInfo ? roleInfo.label : (user.title || user.role);
+    if (roleEl) roleEl.textContent = roleInfo ? roleInfo.label : (user.title || user.role || '');
     document.querySelectorAll('.nav-btn').forEach(btn => {
       btn.classList.toggle('hidden', !canAccessTab(btn.dataset.tab));
     });
@@ -142,7 +157,8 @@ function initAuthUI() {
     passInput.required = false;
   }
 
-  if (toggleBtn && passInput) {
+  if (toggleBtn && passInput && !toggleBtn.dataset.authBound) {
+    toggleBtn.dataset.authBound = '1';
     toggleBtn.addEventListener('click', () => {
       const isPwd = passInput.type === 'password';
       passInput.type = isPwd ? 'text' : 'password';
@@ -152,7 +168,8 @@ function initAuthUI() {
     });
   }
 
-  if (form) {
+  if (form && !form.dataset.authBound) {
+    form.dataset.authBound = '1';
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const emailVal = document.getElementById('loginEmail')?.value || '';
@@ -165,4 +182,8 @@ function initAuthUI() {
   applyAuthUI();
 }
 
-document.addEventListener('DOMContentLoaded', initAuthUI);
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initAuthUI);
+} else {
+  initAuthUI();
+}
