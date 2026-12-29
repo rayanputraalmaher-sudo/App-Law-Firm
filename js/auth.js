@@ -76,16 +76,49 @@ async function sha256Hex(text) {
 // Kosongkan agar mode demo tidak memblokir login setelah password dihapus dari store.js.
 const DEMO_PASS_HASH = '';
 
+function getCombinedUsers() {
+  const seedUsers = (typeof getSeedData === 'function' && Array.isArray(getSeedData().users))
+    ? getSeedData().users
+    : [];
+  const dbUsers = (typeof db !== 'undefined' && Array.isArray(db.users))
+    ? db.users
+    : [];
+
+  const merged = [];
+  const seen = new Set();
+
+  for (const u of dbUsers) {
+    if (!u) continue;
+    const key = String(u.email || u.username || u.id || '').toLowerCase();
+    merged.push(u);
+    if (key) seen.add(key);
+  }
+  for (const u of seedUsers) {
+    if (!u) continue;
+    const key = String(u.email || u.username || u.id || '').toLowerCase();
+    if (!key || !seen.has(key)) {
+      merged.push(u);
+      if (key) seen.add(key);
+    }
+  }
+  return merged;
+}
+
 async function authenticateAdvokat(identifier, passwordInput = '', options = {}) {
   const key = String(identifier || '').trim().toLowerCase();
-  const userList = (typeof db !== 'undefined' && Array.isArray(db.users) && db.users.length)
-    ? db.users
-    : (typeof getSeedData === 'function' ? getSeedData().users : []);
+  const userList = getCombinedUsers();
 
-  const matched = userList.find(u =>
+  let matched = userList.find(u =>
     u && u.isActive !== false &&
     (String(u.email || '').toLowerCase() === key || String(u.username || '').toLowerCase() === key)
   );
+
+  if (!matched && key) {
+    matched = userList.find(u =>
+      u && u.isActive !== false &&
+      String(u.name || '').toLowerCase() === key
+    );
+  }
 
   if (!matched) {
     return { ok: false, message: 'Akun advokat/staf tidak ditemukan atau nonaktif.' };
