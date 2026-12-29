@@ -214,43 +214,7 @@ document.getElementById('resetDataBtn').addEventListener('click', () => {
 
 document.getElementById('sheetConfigBtn').addEventListener('click', openSheetConfigModal);
 document.getElementById('syncSheetBtn').addEventListener('click', () => syncFromSheet(false));
-document.getElementById('togglePasswordBtn').addEventListener('click', () => {
-  const inp = document.getElementById('loginPassword');
-  const icon = document.getElementById('eyeIcon');
-  const isHidden = inp.type === 'password';
-  inp.type = isHidden ? 'text' : 'password';
-  icon.setAttribute('data-lucide', isHidden ? 'eye-off' : 'eye');
-  if (typeof lucide !== "undefined") lucide.createIcons();
-});
-
-function fillRoleLogin(email) {
-  document.getElementById('loginEmail').value = email;
-  document.getElementById('loginPassword').value = 'ack2026';
-}
-
-document.getElementById('loginForm').addEventListener('submit', e => {
-  e.preventDefault();
-  const loginId = document.getElementById('loginEmail').value.trim().toLowerCase();
-  const pass = document.getElementById('loginPassword').value;
-  const errEl = document.getElementById('loginError');
-  const user = db.users.find(u => u.email.toLowerCase() === loginId || u.username.toLowerCase() === loginId);
-  if (!user || user.password !== pass) {
-    errEl.textContent = 'Email/username atau kata sandi salah.';
-    errEl.classList.remove('hidden');
-    return;
-  }
-  if (!user.isActive) {
-    errEl.textContent = 'Akun ini sedang dinonaktifkan oleh Administrator.';
-    errEl.classList.remove('hidden');
-    return;
-  }
-  const userObj = { id: user.id, email: user.email, name: user.name, role: user.role, title: (getRoleMap()[user.role]?.label || user.role) };
-  try { localStorage.setItem(AUTH_KEY, JSON.stringify(userObj)); } catch (err) {}
-  errEl.classList.add('hidden');
-  applyAuthUI();
-  render();
-  showToast(`Selamat datang, ${userObj.name} (${userObj.title})`);
-});
+// Logika login, fillRoleLogin, dan togglePasswordBtn dikelola di js/auth.js
 
 document.getElementById('logoutBtn').addEventListener('click', () => {
   try { localStorage.removeItem(AUTH_KEY); } catch (err) {}

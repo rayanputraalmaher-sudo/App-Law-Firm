@@ -90,6 +90,8 @@ async function authenticateAdvokat(identifier, passwordInput = '', options = {})
   setAuthUser(safeUser);
   clearLoginError();
   applyAuthUI();
+  if (typeof render === 'function') render();
+  if (typeof showToast === 'function') showToast(`Selamat datang, ${safeUser.name}`);
   return { ok: true, user: safeUser };
 }
 
