@@ -4,13 +4,13 @@
 function getSeedData() {
   return {
     users: [
-      { id: 1, staffId: 1, name: 'Ahmad Cecep Komarudin', username: 'ahmad.cecep', email: 'ahmad.cecep@acklawfirm.co.id', password: 'ack2026', role: 'managing_partner', isActive: true },
-      { id: 2, staffId: 2, name: 'Ubaidilah', username: 'ubaidilah', email: 'ubaidilah@acklawfirm.co.id', password: 'ack2026', role: 'partner', isActive: true },
-      { id: 3, staffId: 3, name: 'Kevin Halim', username: 'kevin.halim', email: 'kevin.halim@ackpartners.co.id', password: 'ack2026', role: 'partner', isActive: true },
-      { id: 4, staffId: 4, name: 'Nadia Larasati Putri', username: 'nadia.putri', email: 'nadia.putri@ackpartners.co.id', password: 'ack2026', role: 'senior_associate', isActive: true },
-      { id: 5, staffId: 5, name: 'Bagas Pratama', username: 'bagas.pratama', email: 'bagas.pratama@ackpartners.co.id', password: 'ack2026', role: 'associate', isActive: true },
-      { id: 6, staffId: 6, name: 'Sinta Dewi', username: 'sinta.dewi', email: 'sinta.dewi@ackpartners.co.id', password: 'ack2026', role: 'paralegal', isActive: true },
-      { id: 7, staffId: 7, name: 'Hendra Gunawan', username: 'hendra.gunawan', email: 'hendra.gunawan@ackpartners.co.id', password: 'ack2026', role: 'finance', isActive: true }
+      { id: 1, staffId: 1, name: 'Ahmad Cecep Komarudin', username: 'ahmad.cecep', email: 'ahmad.cecep@acklawfirm.co.id', role: 'managing_partner', isActive: true },
+      { id: 2, staffId: 2, name: 'Ubaidilah', username: 'ubaidilah', email: 'ubaidilah@acklawfirm.co.id', role: 'partner', isActive: true },
+      { id: 3, staffId: 3, name: 'Kevin Halim', username: 'kevin.halim', email: 'kevin.halim@ackpartners.co.id', role: 'partner', isActive: true },
+      { id: 4, staffId: 4, name: 'Nadia Larasati Putri', username: 'nadia.putri', email: 'nadia.putri@ackpartners.co.id', role: 'senior_associate', isActive: true },
+      { id: 5, staffId: 5, name: 'Bagas Pratama', username: 'bagas.pratama', email: 'bagas.pratama@ackpartners.co.id', role: 'associate', isActive: true },
+      { id: 6, staffId: 6, name: 'Sinta Dewi', username: 'sinta.dewi', email: 'sinta.dewi@ackpartners.co.id', role: 'paralegal', isActive: true },
+      { id: 7, staffId: 7, name: 'Hendra Gunawan', username: 'hendra.gunawan', email: 'hendra.gunawan@ackpartners.co.id', role: 'finance', isActive: true }
     ],
     lawyers: [
       { id: 1, code: 'ACK-EMP-001', name: 'Ahmad Cecep Komarudin, S.H., M.H.', title: 'Managing Partner', nia: '12.04512', spec: 'Litigasi Komersial & Arbitrase', phone: '+62-811-9001-101', rate: 5500000, targetHrs: 120, status: 'active' },
@@ -104,13 +104,14 @@ function ensureUsersAndRoles(data) {
     data.users = seed.users;
   } else {
     data.users = data.users.map(u => {
-      if (u.email === 'aditya.kusuma@ackpartners.co.id') {
-        return { ...u, name: 'Ahmad Cecep Komarudin', username: 'ahmad.cecep', email: 'ahmad.cecep@acklawfirm.co.id' };
+      const { password, ...safeUser } = u;
+      if (safeUser.email === 'aditya.kusuma@ackpartners.co.id') {
+        return { ...safeUser, name: 'Ahmad Cecep Komarudin', username: 'ahmad.cecep', email: 'ahmad.cecep@acklawfirm.co.id' };
       }
-      if (u.email === 'citra.wijaya@ackpartners.co.id') {
-        return { ...u, name: 'Ubaidilah', username: 'ubaidilah', email: 'ubaidilah@acklawfirm.co.id' };
+      if (safeUser.email === 'citra.wijaya@ackpartners.co.id') {
+        return { ...safeUser, name: 'Ubaidilah', username: 'ubaidilah', email: 'ubaidilah@acklawfirm.co.id' };
       }
-      return u;
+      return safeUser;
     });
   }
   if (!data.rolePermissions || typeof data.rolePermissions !== 'object') {
@@ -362,7 +363,7 @@ function makeDocxParagraph(text, pOpts = {}) {
 }
 
 function isSignatureTrigger(line) {
-  return /^(hormat kami|salam hormat|kuasa hukum|yang bertanda tangan|penasihat hukum|pemohon|termohon|penggugat|tergugat|pihak pertama|pihak kedua|tertanda)\b/i.test(line);
+  return /^(hormat kami|salam hormat|kuasa hukum|yang bertanda tangan|penasihat hukum|pemohon|termohon|penggugat|tergugat|pihak pertama|pihak kedua|tertanda)/i.test(line);
 }
 
 function isDateLine(line) {
@@ -403,7 +404,10 @@ function isSectionHeadingLine(line) {
 function buildStandardDocxBodyXml(text, opts = {}) {
   const font = opts.fontFamily || 'Times New Roman';
   const bodySz = opts.fontSize || 24; // 12pt
-  const rawLines = String(text || '').replace(/\r\n/g, '\n').split('\n');
+  const rawLines = String(text || '').replace(/
+/g, '
+').split('
+');
   const out = [];
   let inSignature = false;
   let prevWasBlank = false;
@@ -491,7 +495,8 @@ function buildStandardDocxBodyXml(text, opts = {}) {
     out.push(makeDocxParagraph(trimmed, { font, sz: bodySz, jc: 'both', line: 360, before: 0, after: 120, firstLine: 709 }));
   }
 
-  return out.join('\n    ');
+  return out.join('
+    ');
 }
 
 function buildStandardPageFooterXml() {
@@ -514,8 +519,8 @@ function enforceStandardSectPr(sectPrXml) {
   // A4 Portrait (21 x 29.7 cm) + Margin Kiri 4 cm, Kanan 3 cm, Atas 3 cm, Bawah 3 cm
   const pgSzTag = '<w:pgSz w:w="11906" w:h="16838"/>';
   let out = sectPrXml || '<w:sectPr></w:sectPr>';
-  if (/<w:pgSz\b[^>]*\/?>/i.test(out)) {
-    out = out.replace(/<w:pgSz\b[^>]*\/?>/i, pgSzTag);
+  if (/<w:pgSz[^>]*\/?>/i.test(out)) {
+    out = out.replace(/<w:pgSz[^>]*\/?>/i, pgSzTag);
   } else {
     out = out.replace(/<\/w:sectPr>/i, `${pgSzTag}</w:sectPr>`);
   }
@@ -526,8 +531,8 @@ function enforceStandardSectPr(sectPrXml) {
   const hdrDist = hdrMatch ? hdrMatch[1] : '709';
   const ftrDist = ftrMatch ? ftrMatch[1] : '709';
   const pgMarTag = `<w:pgMar w:top="1701" w:right="1701" w:bottom="1701" w:left="2268" w:header="${hdrDist}" w:footer="${ftrDist}" w:gutter="0"/>`;
-  if (/<w:pgMar\b[^>]*\/?>/i.test(out)) {
-    out = out.replace(/<w:pgMar\b[^>]*\/?>/i, pgMarTag);
+  if (/<w:pgMar[^>]*\/?>/i.test(out)) {
+    out = out.replace(/<w:pgMar[^>]*\/?>/i, pgMarTag);
   } else {
     out = out.replace(/<\/w:sectPr>/i, `${pgMarTag}</w:sectPr>`);
   }
@@ -549,7 +554,7 @@ async function buildRealDocxBlobFromText(text, opts = {}) {
       const docFile = zip.file('word/document.xml');
       if (docFile) {
         const origDocXml = await docFile.async('string');
-        const sectMatches = origDocXml.match(/<w:sectPr\b[\s\S]*?<\/w:sectPr>/gi);
+        const sectMatches = origDocXml.match(/<w:sectPr[\s\S]*?<\/w:sectPr>/gi);
         const origSectPr = sectMatches && sectMatches.length ? sectMatches[sectMatches.length - 1] : '<w:sectPr/>';
         const updatedSectPr = enforceStandardSectPr(origSectPr);
 
@@ -560,7 +565,10 @@ async function buildRealDocxBlobFromText(text, opts = {}) {
         if (bodyOpenEnd >= 0 && bodyCloseIdx > bodyOpenEnd) {
           newDocXml =
             origDocXml.slice(0, bodyOpenEnd + 1) +
-            `\n    ${bodyXml}\n    ${updatedSectPr}\n  ` +
+            `
+    ${bodyXml}
+    ${updatedSectPr}
+  ` +
             origDocXml.slice(bodyCloseIdx);
         } else {
           newDocXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -638,7 +646,10 @@ async function buildRealDocxBlobFromText(text, opts = {}) {
 
 function buildStandardPrintHtml(title, content) {
   const escFn = typeof esc === 'function' ? esc : (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const rawLines = String(content || '').replace(/\r\n/g, '\n').split('\n');
+  const rawLines = String(content || '').replace(/
+/g, '
+').split('
+');
   let inSig = false;
   let blocks = [];
 
