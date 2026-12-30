@@ -214,8 +214,7 @@ document.getElementById('resetDataBtn').addEventListener('click', () => {
 
 document.getElementById('sheetConfigBtn').addEventListener('click', openSheetConfigModal);
 document.getElementById('syncSheetBtn').addEventListener('click', () => syncFromSheet(false));
-// Logika login, fillRoleLogin, dan togglePasswordBtn dikelola di js/auth.js
-
+// Auth handlers moved to js/auth.js
 document.getElementById('logoutBtn').addEventListener('click', () => {
   try { localStorage.removeItem(AUTH_KEY); } catch (err) {}
   document.getElementById('loginPassword').value = '';
